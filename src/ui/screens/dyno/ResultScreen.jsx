@@ -36,6 +36,26 @@ import { T } from '../../theme.js';
 
 import styles from './ResultScreen.module.css';
 
+/** A psi reading, or 0 when the point has none. */
+function finitePsi(v) {
+  const n = Number(v);
+  return Number.isFinite(n) ? Math.max(0, n) : 0;
+}
+
+/**
+ * Top of the dyno boost axis, psi. A round step so the labels stay whole numbers, with
+ * a little headroom over the higher of achieved boost and the target. Zero and NaN
+ * still produce a finite axis.
+ * @param {number} peakPsi
+ * @returns {number}
+ */
+export function boostChartTop(peakPsi) {
+  const peak = finitePsi(peakPsi);
+  const step = peak <= 18 ? 5 : 10;
+  const top = Math.ceil((Math.max(peak, 0.01) * 1.08) / step) * step;
+  return Math.max(step, top);
+}
+
 /**
  * One event band. Rendered through `ReferenceArea`'s `shape` so it can carry the
  * focus and ARIA attributes a bare rect cannot.
@@ -155,6 +175,10 @@ export function ResultScreen({
   // match it. 1.05x redline gives the sweep's last point a little headroom
   // without the axis running away for a low-redline build.
   const dynoChartMaxRpm = engineDerived.redline * 1.05;
+  const boostPeak = chartData.reduce((m, p) => Math.max(m, finitePsi(p.boostPsi), finitePsi(p.boostTarget)), 0);
+  const boostTop = boostChartTop(boostPeak);
+  const boostTicks = [];
+  for (let v = 0; v <= boostTop; v += boostTop <= 20 ? 5 : 10) boostTicks.push(v);
 
   // Shared by both charts below — see `resolveBandRpm`'s own doc for why the decision
   // lives there rather than inline here, and why it resolves by RPM rather than by band.
@@ -250,6 +274,29 @@ export function ResultScreen({
           </LineChart>
         </ResponsiveContainer>
       </Panel>
+
+      {boostPeak > 0.25 && (
+        <Panel tight className={styles.panel} data-testid="dyno-boost" data-boost-axis={boostTop}>
+          <div className={styles.chartLabel}>BOOST</div>
+          <ResponsiveContainer width="100%" height={160}>
+            <LineChart
+              data={chartData} margin={{ top: 4, right: 12, left: -14, bottom: 0 }}
+              onClick={handleChartClick}
+            >
+              <CartesianGrid stroke={T.line} />
+              <XAxis dataKey="rpm" stroke={T.ink2} fontSize={10} type="number" domain={[1500, dynoChartMaxRpm]} />
+              <YAxis
+                stroke={T.ink2} fontSize={10} width={36} domain={[0, boostTop]} ticks={boostTicks}
+                allowDecimals={false} allowDataOverflow={false} unit=""
+              />
+              <Tooltip contentStyle={{ background: T.panel2, border: `1px solid ${T.line}`, fontSize: 11 }} />
+              <Legend wrapperStyle={{ fontSize: 11 }} />
+              <Line dataKey="boostTarget" name="Target psi" stroke={T.ink2} strokeDasharray="3 3" dot={false} isAnimationActive={false} />
+              <Line dataKey="boostPsi" name="Boost psi" stroke={T.violet} strokeWidth={2} dot={false} isAnimationActive={false} />
+            </LineChart>
+          </ResponsiveContainer>
+        </Panel>
+      )}
 
       {wholePullCount > 0 && (
         <button type="button" className={styles.wholePull} onClick={() => onSelectRpm(null)}>

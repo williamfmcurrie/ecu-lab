@@ -196,7 +196,7 @@ describe('#3 boost curves cannot desynchronise from the RPM axis', () => {
 
   /** The normaliser every boost-curve write in the UI goes through. */
   const setBoostAt = (curve, i, value) =>
-    S.RPM.map((_, idx) => S.clamp(Number(idx === i ? value : curve[idx]) || 0, 0, 25));
+    S.RPM.map((_, idx) => S.clamp(Number(idx === i ? value : curve[idx]) || 0, 0, S.BOOST_TARGET_MAX_PSI));
 
   it('repairs a short curve rather than propagating undefined', () => {
     const short = [0, 0, 0, 0, 0, 0, 0];            // the exact old ZERO literal
@@ -232,7 +232,7 @@ describe('#3 boost curves cannot desynchronise from the RPM axis', () => {
 
   it('clamps out-of-range edits instead of trusting the input', () => {
     const curve = S.RPM.map(() => 5);
-    expect(setBoostAt(curve, 2, 999)[2]).toBe(25);
+    expect(setBoostAt(curve, 2, 999)[2]).toBe(S.BOOST_TARGET_MAX_PSI);
     expect(setBoostAt(curve, 2, -10)[2]).toBe(0);
     expect(setBoostAt(curve, 2, Number.NaN)[2]).toBe(0);
   });

@@ -18,10 +18,10 @@
 
 import { COEFF } from '../coefficients.js';
 import { clamp } from '../math.js';
-import { LOAD, RPM } from '../tables.js';
+import { BOOST_TARGET_MAX_PSI, LOAD, RPM } from '../tables.js';
 import { dutyForHold } from './boost.js';
 import { ECU_COEFF as E } from './ecuCoefficients.js';
-import { injectorDeadTimeMs } from './ecuHardware.js';
+import { BOOST_CONTROLLER_MAX_DUTY_PCT, injectorDeadTimeMs } from './ecuHardware.js';
 import { curve, map2, read2 } from './ecuTables.js';
 import { factoryKnockThresholdV } from './knockSensor.js';
 
@@ -36,7 +36,8 @@ export const PCT_AXIS = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100];
 export const GEAR_AXIS = [1, 2, 3, 4, 5, 6];
 /** Manifold pressure, ascending, for tables that own their axes. */
 export const MAP_AXIS = [...LOAD].reverse();
-export const BOOST_AXIS = [0, 4, 8, 12, 16, 20, 25, 30];
+/** Wastegate duty against target boost. The last breakpoint is the BUILD slider's top. */
+export const BOOST_AXIS = [0, 4, 8, 12, 16, 20, 25, 30, 40, 50, BOOST_TARGET_MAX_PSI];
 export const CAM_AXIS = [0, 10, 20, 30, 40, 50];
 export const MAF_AXIS = [2, 5, 10, 20, 40, 80, 160, 320];
 export const TPS_RATE_AXIS = [0, 50, 100, 200, 400, 800];
@@ -187,13 +188,16 @@ export function defaultEcuCalibration({ derived = {}, gate = { type: 'electronic
     boost: {
       mode: 'closed',
       throttleScale: curve(PCT_AXIS, (p) => (p * p) / 100),
-      gearLimit: curve(GEAR_AXIS, () => 40),
+      // Above every boost the BUILD slider can ask for, so a factory car is not gear-limited
+      // until someone lowers a gear on purpose. It used to sit at 40, which silently held
+      // a higher target down.
+      gearLimit: curve(GEAR_AXIS, () => BOOST_TARGET_MAX_PSI),
       iatComp: curve(IAT_AXIS, () => 0),
       baseDuty: map2(rpmAx, BOOST_AXIS, (_, psi) => dutyForHold(gate, psi).duty),
       kp: 3,
       ki: 5,
       iWindowPsi: 4,
-      maxDuty: 95,
+      maxDuty: BOOST_CONTROLLER_MAX_DUTY_PCT,
       rampPsiS: 40,
       overboostEnabled: true,
       overboostMarginPsi: 4,
@@ -475,7 +479,7 @@ export const ECU_META = [
     help: 'Open loop, the wastegate gets the duty in the table and boost is whatever that holds. Closed loop, the ECU compares boost to target and corrects the duty.' },
   { path: 'boost.throttleScale', section: 'boost', group: 'Target', label: 'Target by throttle', kind: 'curve', unit: '%', xLabel: 'Throttle %', min: 0, max: 100, step: 1,
     help: 'How much of the BUILD boost target is requested at each throttle opening.' },
-  { path: 'boost.gearLimit', section: 'boost', group: 'Target', label: 'Boost limit by gear', kind: 'curve', unit: 'psi', xLabel: 'Gear', min: 0, max: 40, step: 0.5, decimals: 1,
+  { path: 'boost.gearLimit', section: 'boost', group: 'Target', label: 'Boost limit by gear', kind: 'curve', unit: 'psi', xLabel: 'Gear', min: 0, max: BOOST_TARGET_MAX_PSI, step: 0.5, decimals: 1,
     help: 'Most boost allowed in each gear. First and second are traction-limited: torque the tyre cannot use is just wheelspin. The dyno pulls in 4th.' },
   { path: 'boost.iatComp', section: 'boost', group: 'Target', label: 'Intake temperature compensation', kind: 'curve', unit: 'psi', xLabel: 'IAT °C', min: -15, max: 5, step: 0.5, decimals: 1,
     help: 'Boost removed as the charge heats up — hot charge knocks sooner, and less boost brings the temperature and the pressure down together.' },
@@ -666,7 +670,7 @@ export const ECU_META = [
 
   // ---- SENSORS ----
   { path: 'sensors.map', section: 'sensors', group: 'Scaling', label: 'MAP sensor scaling', kind: 'enum',
-    options: [{ id: 'auto', label: 'Auto' }, { id: '1bar', label: '1 bar' }, { id: '2.5bar', label: '2.5 bar' }, { id: '3bar', label: '3 bar' }, { id: '4bar', label: '4 bar' }],
+    options: [{ id: 'auto', label: 'Auto' }, { id: '1bar', label: '1 bar' }, { id: '2.5bar', label: '2.5 bar' }, { id: '3bar', label: '3 bar' }, { id: '4bar', label: '4 bar' }, { id: '5bar', label: '5 bar' }],
     help: 'The voltage-to-pressure line the ECU applies. Wrong, and every table is read at the wrong load and speed-density fuels for the wrong air.' },
   { path: 'sensors.wideband', section: 'sensors', group: 'Scaling', label: 'Wideband scaling', kind: 'enum',
     options: [{ id: 'lambda-0.5-1.5', label: 'λ 0.5–1.5' }, { id: 'afr-10-20', label: 'AFR 10–20' }, { id: 'afr-7.3-22.4', label: 'AFR 7.35–22.4' }, { id: 'afr-8.5-18', label: 'AFR 8.5–18' }],

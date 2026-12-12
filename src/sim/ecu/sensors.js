@@ -33,6 +33,9 @@ export const LINEAR_SCALES = {
     '2.5bar': { label: '2.5 bar (10–250 kPa)', min: 10, max: 250 },
     '3bar': { label: '3 bar (10–315 kPa)', min: 10, max: 315 },
     '4bar': { label: '4 bar (20–400 kPa)', min: 20, max: 400 },
+    // 60 psi of boost is about 515 kPa absolute. A 5-bar sensor reads that; a 3-bar
+    // one saturates near 31 psi of gauge and the ECU fuels the rest of the pull lean.
+    '5bar': { label: '5 bar (20–550 kPa)', min: 20, max: 550 },
   },
   // Wideband controllers' analogue outputs. Each maker picks its own line, and the ECU
   // has to be told which. The last two are real published lines: Innovate's LC-2

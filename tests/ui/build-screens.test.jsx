@@ -18,7 +18,8 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { DEFAULT_ENGINE_CONFIG, INJECTOR_OPTS, MOD_INFO, deriveEngine } from '../../src/sim/index.js';
+import { BOOST_TARGET_MAX_PSI, DEFAULT_ENGINE_CONFIG, INJECTOR_OPTS, MOD_INFO, deriveEngine } from '../../src/sim/index.js';
+import { boostBarHeight, fmtBoost } from '../../src/ui/screens/build/InductionScreen.jsx';
 import { EngineScreen } from '../../src/ui/screens/build/EngineScreen.jsx';
 import { ExhaustScreen } from '../../src/ui/screens/build/ExhaustScreen.jsx';
 import { FuelSystemScreen } from '../../src/ui/screens/build/FuelSystemScreen.jsx';
@@ -98,6 +99,25 @@ describe('InductionScreen', () => {
     fireEvent.click(screen.getByRole('switch', { name: /Turbo kit/ }));
     expect(subPanel.getAttribute('data-open')).toBe('true');
     expect(within(screen.getByTestId('boost-columns')).getAllByRole('button')).toHaveLength(8);
+  });
+
+  it('winds the boost target to the top of the scale without clipping the bar', () => {
+    mount(<InductionScreen active onToggle={noop} />);
+    fireEvent.click(screen.getByRole('switch', { name: /Turbo kit/ }));
+    const slider = /** @type {HTMLInputElement} */ (screen.getByRole('slider', { name: 'Boost target' }));
+    expect(slider.getAttribute('max')).toBe(String(BOOST_TARGET_MAX_PSI));
+    fireEvent.change(slider, { target: { value: String(BOOST_TARGET_MAX_PSI) } });
+    expect(slider.value).toBe(String(BOOST_TARGET_MAX_PSI));
+    const fill = within(screen.getByTestId('boost-columns')).getAllByRole('button')
+      .map((b) => /** @type {HTMLElement|null} */ (b.querySelector('[class*="colFill"]')))
+      .find((el) => el != null && el.style.height === boostBarHeight(BOOST_TARGET_MAX_PSI));
+    if (fill == null) throw new Error('boost bar missing');
+    const pct = Number.parseFloat(fill.style.height);
+    expect(pct).toBeGreaterThan(0);
+    expect(pct).toBeLessThanOrEqual(72);
+    expect(fmtBoost(BOOST_TARGET_MAX_PSI)).toBe(String(BOOST_TARGET_MAX_PSI));
+    expect(fmtBoost(Number.NaN)).toBe('0');
+    expect(boostBarHeight(Number.NaN)).toBe('0%');
   });
 
   it('reports which section it is when its header is clicked', () => {

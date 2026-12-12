@@ -253,8 +253,9 @@ describe('every lever pulls the way it does on a real engine', () => {
         lambda: 1, exhaustK: S.INDUCTION_REF_EXHAUST_K,
       }).boostPsi;
       let last = 0;
-      for (const target of [2, 5, 8, 12, 16, 20, 25]) {
+      for (const target of [2, 5, 8, 12, 16, 20, 25, 40, 50, S.BOOST_TARGET_MAX_PSI]) {
         const got = solve(target);
+        if (!Number.isFinite(got)) return `non-finite boost for a ${target} psi target at ${base.rpm} RPM`;
         if (got > target + 1e-6) return `${got.toFixed(2)} psi made for a ${target} psi target`;
         if (got < last - 0.01) return `${last.toFixed(2)} psi for less, ${got.toFixed(2)} psi for a ${target} psi target at ${base.rpm} RPM`;
         last = got;

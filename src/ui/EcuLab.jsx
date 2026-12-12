@@ -1200,6 +1200,8 @@ export function EcuLabApp() {
       return {
         rpm: p.rpm, hp: p.hp, torque: p.torque, afr: p.afr, afrCommanded: p.afrCommanded,
         timing: p.timing, commandedTiming: p.commandedTiming, duty: p.duty, trimPct: p.trimPct,
+        boostPsi: Number.isFinite(p.boostPsi) ? p.boostPsi : 0,
+        boostTarget: Number.isFinite(p.boostTarget) ? p.boostTarget : 0,
         prevHp: g?.hp, prevTorque: g?.torque,
       };
     });

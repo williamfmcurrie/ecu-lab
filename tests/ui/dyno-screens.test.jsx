@@ -23,7 +23,7 @@ import { SWEEP_STEP_RPM } from '../../src/sim/index.js';
 import { DataScreen } from '../../src/ui/screens/dyno/DataScreen.jsx';
 import { HistoryScreen } from '../../src/ui/screens/dyno/HistoryScreen.jsx';
 import { LogScreen } from '../../src/ui/screens/dyno/LogScreen.jsx';
-import { ResultScreen } from '../../src/ui/screens/dyno/ResultScreen.jsx';
+import { ResultScreen, boostChartTop } from '../../src/ui/screens/dyno/ResultScreen.jsx';
 import { ScoreScreen } from '../../src/ui/screens/dyno/ScoreScreen.jsx';
 import { makeInitialState } from '../../src/ui/state/initialState.js';
 import { measuredInputs } from '../../src/ui/state/pullSignature.js';
@@ -191,6 +191,24 @@ describe('ResultScreen', () => {
     // instead of trusting this one, `engineDerived` would never be undefined and
     // this render would stop throwing.
     expect(() => mount(<ResultScreen chartData={[]} engineDerived={undefined} />)).toThrow();
+  });
+
+  it('scales the boost axis past a high target without a NaN ceiling', () => {
+    expect(boostChartTop(0)).toBeGreaterThan(0);
+    expect(Number.isFinite(boostChartTop(Number.NaN))).toBe(true);
+    expect(boostChartTop(50)).toBeGreaterThanOrEqual(50);
+    expect(boostChartTop(60)).toBeGreaterThanOrEqual(60);
+    const chart = [
+      { rpm: 4500, hp: 200, torque: 180, afr: 11.5, afrCommanded: 11.5, timing: 8, commandedTiming: 12, boostPsi: 48.5, boostTarget: 50 },
+      { rpm: 6500, hp: 240, torque: 160, afr: 11.2, afrCommanded: 11.2, timing: 10, commandedTiming: 14, boostPsi: 50, boostTarget: 50 },
+    ];
+    mount(<ResultScreen chartData={chart} engineDerived={{ redline: 7600 }} />);
+    const panel = screen.getByTestId('dyno-boost');
+    expect(panel.textContent).toContain('BOOST');
+    expect(panel.textContent).not.toContain('NaN');
+    const axis = Number(panel.getAttribute('data-boost-axis'));
+    expect(axis).toBeGreaterThanOrEqual(50);
+    expect(Number.isFinite(axis)).toBe(true);
   });
 });
 

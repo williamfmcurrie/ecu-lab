@@ -12,8 +12,9 @@ import { Wind } from 'lucide-react';
 import React from 'react';
 
 import {
-  BLOWER_OPTS, COEFF, COMPRESSOR_OPTS, DEFAULT_ECU_HW, ECU_COEFF, KELVIN_OFFSET, LINEAR_SCALES, MOD_INFO, RPM,
-  TURBINE_OPTS, WASTEGATE_OPTS, blowerCurve, blowerOf, bottlePressurePsi, clamp, compressorWithCount, deriveEngine,
+  BARO_KPA, BLOWER_OPTS, BOOST_TARGET_MAX_PSI, COEFF, COMPRESSOR_OPTS, DEFAULT_ECU_HW, ECU_COEFF, KELVIN_OFFSET,
+  LINEAR_SCALES, MOD_INFO, PSI_TO_KPA, RPM, TURBINE_OPTS, WASTEGATE_OPTS, WASTEGATE_SPRING_MAX_PSI,
+  WASTEGATE_SPRING_MIN_PSI, blowerCurve, blowerOf, bottlePressurePsi, clamp, compressorWithCount, deriveEngine,
   envFrom, starterRatio, tankFuel, turboAirflowNeedKgS,
 } from '../../../sim/index.js';
 import { BuildSection } from '../../components/BuildSection.jsx';
@@ -40,6 +41,46 @@ const LB_MIN_PER_KG_S = 132.277;
 
 /** What each kind of supercharger is called on the picker. */
 const BLOWER_KIND = { roots: 'Roots', twinscrew: 'Twin-screw', centrifugal: 'Centrifugal' };
+
+/** Column label for a boost figure: one decimal when it needs it, never NaN. */
+export function fmtBoost(psi) {
+  const n = Number(psi);
+  if (!Number.isFinite(n)) return '0';
+  const rounded = Math.round(n * 10) / 10;
+  return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1);
+}
+
+/**
+ * Bar height inside the boost column, as a percentage of the column. Full scale is the
+ * selectable target, and the bar stops at 72% so the RPM label under it stays visible.
+ * @param {number} psi
+ * @returns {string}
+ */
+export function boostBarHeight(psi) {
+  const n = Number(psi);
+  if (!Number.isFinite(n) || n <= 0) return '0%';
+  const pct = Math.min(72, (n / BOOST_TARGET_MAX_PSI) * 72);
+  return `${pct}%`;
+}
+
+/**
+ * When the fitted MAP sensor cannot read the boost curve's peak, the ECU fuels for the
+ * pressure it can still see.
+ * @param {boolean} turboOn
+ * @param {string} mapId
+ * @param {number[]} boostCurve
+ * @returns {string|null}
+ */
+function mapSensorWarning(turboOn, mapId, boostCurve) {
+  if (!turboOn) return null;
+  const peakMap = BARO_KPA + Math.max(0, ...boostCurve) * PSI_TO_KPA;
+  const sensor = LINEAR_SCALES.map[mapId];
+  if (!sensor || peakMap <= sensor.max + 1) return null;
+  if (mapId === '1bar') {
+    return 'This engine makes boost, and a 1-bar sensor stops reading at atmospheric. The ECU will not see boost and will fuel too little under it. Fit 2.5-bar or bigger.';
+  }
+  return `This boost target peaks near ${Math.round(peakMap)} kPa and this sensor stops at ${sensor.max} kPa. Past that the ECU stops seeing the extra boost and fuels too little. Fit a sensor that covers it.`;
+}
 
 /**
  * @param {object} props
@@ -87,7 +128,7 @@ export function InductionScreen({ active, onToggle }) {
   const setBoostAt = (i, value) => dispatch({
     type: ACTIONS.SET_BUILD_FIELD,
     field: 'boostCurve',
-    value: RPM.map((_, idx) => clamp(Number(idx === i ? value : boostCurve[idx]) || 0, 0, 25)),
+    value: RPM.map((_, idx) => clamp(Number(idx === i ? value : boostCurve[idx]) || 0, 0, BOOST_TARGET_MAX_PSI)),
   });
 
   const installMod = (key) => {
@@ -145,9 +186,7 @@ export function InductionScreen({ active, onToggle }) {
         value={sensorHw.map} onChange={(v) => dispatch({ type: ACTIONS.SET_BUILD_FIELD, field: 'sensorHw', value: { ...sensorHw, map: v } })} equal />
       <div className={styles.hint}>A sensor reads up to its rating and no further: a 1-bar sensor tops out at atmospheric and never sees boost.</div>
       <SetupNote paths={['sensors.map']} okText="The ECU is set up for this sensor."
-        hardwareWarning={turboOn && sensorHw.map === '1bar'
-          ? 'This engine makes boost, and a 1-bar sensor stops reading at atmospheric. The ECU will not see boost and will fuel too little under it. Fit 2.5-bar or bigger.'
-          : null} />
+        hardwareWarning={mapSensorWarning(turboOn, sensorHw.map, boostCurve)} />
 
       <Toggle label="Turbo kit" sub="Adds boost near WOT, with spool lag off idle" checked={turboOn} onChange={setTurbo} />
 
@@ -181,8 +220,17 @@ export function InductionScreen({ active, onToggle }) {
           {gate.type === 'pneumatic' && (
             <>
               <div className={styles.labelTight}>Spring Pressure</div>
-              <Seg label="Wastegate spring pressure" options={[4, 5, 7, 10, 14].map((p) => ({ id: p, label: `${p} psi` }))} value={gate.springPsi} onChange={(v) => setGate({ springPsi: Number(v) })} equal />
-              <div className={styles.hint}>The gate opens at its spring pressure on its own. The boost solenoid can hold it shut longer — it can never open it sooner.</div>
+              <div className={styles.editorHead}>
+                <span className={styles.editorRpm}>SPRING</span>
+                <span className={styles.editorValue}>
+                  {gate.springPsi}<span className={styles.editorUnit}>psi</span>
+                </span>
+              </div>
+              <input type="range" aria-label="Wastegate spring pressure" min={WASTEGATE_SPRING_MIN_PSI} max={WASTEGATE_SPRING_MAX_PSI} step={1}
+                value={clamp(gate.springPsi, WASTEGATE_SPRING_MIN_PSI, WASTEGATE_SPRING_MAX_PSI)}
+                onChange={(e) => setGate({ springPsi: Number(e.target.value) })}
+                className={styles.slider} />
+              <div className={styles.hint}>The gate opens at its spring pressure on its own. The boost solenoid can hold it shut longer — it can never open it sooner. A soft spring cannot hold a high target, however high you set the curve.</div>
             </>
           )}
 
@@ -206,11 +254,11 @@ export function InductionScreen({ active, onToggle }) {
                     className={styles.col} data-selected={on ? 'true' : 'false'}
                   >
                     <div className={styles.colValue} data-selected={on ? 'true' : 'false'} data-over={over ? 'true' : 'false'}>
-                      {boostCurve[i]}
+                      {fmtBoost(boostCurve[i])}
                     </div>
                     <div
                       className={styles.colFill} data-selected={on ? 'true' : 'false'} data-over={over ? 'true' : 'false'}
-                      style={{ height: `${(boostCurve[i] / 25) * 72}%`, minHeight: boostCurve[i] > 0 ? 3 : 0 }}
+                      style={{ height: boostBarHeight(boostCurve[i]), minHeight: boostCurve[i] > 0 ? 3 : 0 }}
                     />
                     <div className={styles.colRpm} data-selected={on ? 'true' : 'false'}>
                       {r >= 1000 ? (r / 1000).toFixed(1) + 'k' : r}
@@ -225,10 +273,10 @@ export function InductionScreen({ active, onToggle }) {
             <div className={styles.editorHead}>
               <span className={styles.editorRpm}>{RPM[boostSel]} RPM</span>
               <span className={styles.editorValue} data-over={selectedOverCeiling ? 'true' : 'false'}>
-                {boostCurve[boostSel]}<span className={styles.editorUnit}>psi</span>
+                {fmtBoost(boostCurve[boostSel])}<span className={styles.editorUnit}>psi</span>
               </span>
             </div>
-            <input type="range" min={0} max={25} step={1} value={boostCurve[boostSel]}
+            <input type="range" aria-label="Boost target" min={0} max={BOOST_TARGET_MAX_PSI} step={1} value={clamp(boostCurve[boostSel] ?? 0, 0, BOOST_TARGET_MAX_PSI)}
               onChange={(e) => setBoostAt(boostSel, Number(e.target.value))}
               className={styles.slider} />
             <div className={styles.stepRow}>
@@ -241,7 +289,7 @@ export function InductionScreen({ active, onToggle }) {
             </div>
             <div className={styles.presetRow}>
               <Button variant="ghost" size="sm" style={{ flex: 1 }}
-                onClick={() => dispatch({ type: ACTIONS.SET_BUILD_FIELD, field: 'boostCurve', value: RPM.map(() => clamp(Number(boostCurve[boostSel]) || 0, 0, 25)) })}>
+                onClick={() => dispatch({ type: ACTIONS.SET_BUILD_FIELD, field: 'boostCurve', value: RPM.map(() => clamp(Number(boostCurve[boostSel]) || 0, 0, BOOST_TARGET_MAX_PSI)) })}>
                 FLAT ACROSS ALL
               </Button>
               <Button variant="ghost" size="sm" style={{ flex: 1 }}
@@ -262,7 +310,7 @@ export function InductionScreen({ active, onToggle }) {
             </div>
           </Panel>
 
-          <Note tone="warn">Stock calibrations have no real tuning above ~101 kPa. Adding boost without retarding SPARK and richening FUEL in the high-MAP rows will knock hard — run a pull and read the log.</Note>
+          <Note tone="warn">The target goes to {BOOST_TARGET_MAX_PSI} psi. Stock calibrations have no real tuning above ~101 kPa, so more boost without retarding SPARK and richening FUEL knocks, leans the injectors out, and loads the rods. The pull log is what happens — the target is not pulled back to a safe number for you.</Note>
 
           <ExpandableInfo title="Why boost costs you timing">
             Boost packs more air and fuel into the same cylinder volume before combustion starts, raising peak pressure and temperature for a given amount of spark advance. The same timing that was safe with no boost becomes knock-prone at 8-10 psi through the same head and pistons — which is why boosted tunes run less initial timing than a naturally aspirated tune, and why timing has to come out further as boost climbs. Set your target here, then dial in TIMING and AFR to match.
@@ -313,9 +361,9 @@ export function InductionScreen({ active, onToggle }) {
             <div data-testid="blower-columns" className={styles.columns}>
               {curve.map((p) => (
                 <div key={p.rpm} className={styles.col} data-selected="false">
-                  <div className={styles.colValue} data-selected="false" data-over={p.overspeed ? 'true' : 'false'}>{p.boostPsi.toFixed(1)}</div>
+                  <div className={styles.colValue} data-selected="false" data-over={p.overspeed ? 'true' : 'false'}>{fmtBoost(p.boostPsi)}</div>
                   <div className={styles.colFill} data-selected="false" data-over={p.overspeed ? 'true' : 'false'}
-                    style={{ height: `${Math.min(1, p.boostPsi / 25) * 72}%`, minHeight: p.boostPsi > 0 ? 3 : 0 }} />
+                    style={{ height: boostBarHeight(p.boostPsi), minHeight: p.boostPsi > 0 ? 3 : 0 }} />
                   <div className={styles.colRpm} data-selected="false">{p.rpm >= 1000 ? (p.rpm / 1000).toFixed(1) + 'k' : p.rpm}</div>
                 </div>
               ))}
