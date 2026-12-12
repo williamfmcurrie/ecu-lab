@@ -12,7 +12,7 @@ import React from 'react';
 
 import { Grid3x3, Info } from 'lucide-react';
 
-import { clamp, layoutById, presetById, SWEEP_STEP_RPM, veCorrections, veSamplesFromPull } from '../../../sim/index.js';
+import { clamp, layoutById, MODEL_DRIVETRAIN_LOSS_PCT, presetById, SWEEP_STEP_RPM, veCorrections, veSamplesFromPull, wheelToCrankRounded } from '../../../sim/index.js';
 import { ExpandableInfo } from '../../components/ExpandableInfo.jsx';
 import { downloadCsv, dynoSheetFilename, sweepToCsv } from '../../components/dynoCsv.js';
 import { eventBands } from '../../components/eventBands.js';
@@ -227,7 +227,7 @@ export function DataScreen() {
       <div className={styles.card} data-tone={tone}>
         <div className={styles.cardHead}>
           <span className={styles.cardRpm}>{shown.rpm} RPM</span>
-          <span className={styles.cardStat}>{roadTest ? 'road test' : `${shown.hp} whp · ${shown.torque} lb-ft`}</span>
+          <span className={styles.cardStat}>{roadTest ? 'road test' : `${shown.hp} whp · ${wheelToCrankRounded(shown.hp, session.drivetrainLossPct ?? MODEL_DRIVETRAIN_LOSS_PCT)} bhp · ${shown.torque} lb-ft`}</span>
         </div>
         <div className={styles.gauges}>
           {gauges.map((g) => (

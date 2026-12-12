@@ -13,6 +13,7 @@
 import { Trophy } from 'lucide-react';
 import React from 'react';
 
+import { MODEL_DRIVETRAIN_LOSS_PCT, wheelToCrankRounded } from '../../../sim/index.js';
 import { BuildSection } from '../../components/BuildSection.jsx';
 import { Note } from '../../primitives/Note.jsx';
 import { StatTile } from '../../primitives/StatTile.jsx';
@@ -61,6 +62,7 @@ export function StatsScreen({ active, onToggle, scores, scoresStale = false }) {
           </div>
           <div className={`${styles.row} ${styles.rowGap}`} data-stale={scoresStale ? 'true' : 'false'}>
             <StatTile label="PEAK POWER" value={result.peakHp} unit="whp" tone="acc" />
+            <StatTile label="CRANK HP" value={wheelToCrankRounded(result.peakHp, session.drivetrainLossPct ?? MODEL_DRIVETRAIN_LOSS_PCT)} unit="bhp" />
             <StatTile label="PEAK TORQUE" value={result.peakTq} unit="lb-ft" tone="alt" />
           </div>
           <div className={styles.row} data-stale={scoresStale ? 'true' : 'false'}>

@@ -15,7 +15,7 @@
 
 import {
   DEFAULT_AFR, DEFAULT_BOOST, DEFAULT_CAR, DEFAULT_ECU_HW, DEFAULT_ENGINE_CONFIG, DEFAULT_ENV,
-  DEFAULT_MODS, DEFAULT_TIMING, EXHAUST_DIA_OPTS, clone2D, computeHardwareVE, defaultEcuCalibration,
+  DEFAULT_MODS, DEFAULT_TIMING, EXHAUST_DIA_OPTS, MODEL_DRIVETRAIN_LOSS_PCT, clone2D, computeHardwareVE, defaultEcuCalibration,
   deriveEngine, makeLiveState,
 } from '../../sim/index.js';
 
@@ -151,8 +151,12 @@ import {
  * @property {object|null} histogram the fuel-trim histogram from the last pull
  * @property {object} live the running live-engine model's state
  * @property {number} throttleInput the driver's current throttle input, PERCENT
- *   (0..100), not a 0..1 fraction: the throttle pad writes 0 or 100 and `liveStep`
- *   compares it against 3 and clamps it to 0..100 (`src/sim/live.js`)
+ *   (0..100), not a 0..1 fraction. The keyboard and the hold pad ramp this; the
+ *   slider writes it directly. `liveStep` compares it against 3 and clamps it to
+ *   0..100 (`src/sim/live.js`). A dyno pull does not read it.
+ * @property {number} drivetrainLossPct shop loss used to show crank horsepower
+ *   from the dyno's wheel figure. 15 matches `DRIVETRAIN_EFF`. Display only:
+ *   it is not an input to the sweep.
  * @property {number} loadKpa the dyno sweep's fixed manifold load, kPa
  * @property {boolean} soundOn whether the engine-note synth is enabled
  * @property {'ok'|'blocked'|'unavailable'|null} audioStatus what the last press of TEST
@@ -331,6 +335,7 @@ export function makeInitialState({ blank = false } = {}) {
       histogram: null,
       live: makeLiveState(),
       throttleInput: 0,
+      drivetrainLossPct: MODEL_DRIVETRAIN_LOSS_PCT,
       loadKpa: 100,
       soundOn: true,
       audioStatus: null,

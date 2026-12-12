@@ -30,12 +30,14 @@ import {
   simulateDragRun, simulateSweep, torqueCurveFromSweep, turbineWithCount,
   veRecommendations, defaultEcuCalibration, dynoConditions, ecuHardwareOf, tankFuel,
   veTruthByPhaseFor, read1, applyVeCorrections, intakeCamAt, portStagingOf, scheduledVeAt, veCorrections, veSamplesFromLive, veSamplesFromPull,
+  DRIVETRAIN_LOSS_PRESETS, MODEL_DRIVETRAIN_LOSS_PCT, wheelToCrankRounded,
 } from '../sim/index.js';
 import {
   beepEngineAudio, converterEngineAudio, createEngineAudio, setEngineAudioActive,
   shiftEngineAudio, silenceEngineAudio, updateEngineAudio, wakeEngineAudio,
 } from './audio/engineAudio.js';
 import { T, utilisationColor } from './theme.js';
+import { isThrottleKey, stepThrottlePedal, throttleKeyIgnored } from './throttleRamp.js';
 import { BUILD_VERSION } from '../version.js';
 import { loadCareer, loadShop, saveCareer, saveShop } from '../storage.js';
 import { AppShell } from './AppShell.jsx';
@@ -284,7 +286,7 @@ export function EcuLabApp() {
   // through `useRoute()` above and `route.section`, narrowed per tab, just below.
   const [session] = useSession();
   const {
-    loadKpa, soundOn, volume, dynoPhase, dynoRpm, throttleInput, health,
+    loadKpa, soundOn, volume, dynoPhase, dynoRpm, throttleInput, drivetrainLossPct, health,
     result, runs, pinnedRunId, pullScores, running, revealCount, bestScore, totalScore, pullCount,
     live, car, dragResult, dragRunning, dragT, treePhase,
     mode, env, liveAux, faults,
@@ -325,6 +327,18 @@ export function EcuLabApp() {
   const liveTimer = useRef(null);
   const liveCfgRef = useRef(null);
   const throttleRef = useRef(0);
+  // Hold sources (pad, Space, W, Up) and the rise progress. The interval reads
+  // these; a render must not restart the curve, which is why the progress lives
+  // here and not in `throttleInput`. `direct` is the slider: it writes a position
+  // and the ramp stays out of the way until the next fresh hold.
+  const throttleDirectRef = useRef(false);
+  const throttleHoldRef = useRef(false);
+  const throttleShiftRef = useRef(false);
+  const throttleHoldsRef = useRef(/** @type {Set<string>} */ (new Set()));
+  const pedalRef = useRef({ progress: 0, origin: 0 });
+  const paletteOpenRef = useRef(false);
+  const appViewRef = useRef(appView);
+  appViewRef.current = appView;
   const audioRef = useRef(null);
   // The drag pass's last gear, so a shift is heard once when it happens; and whether the
   // converter whine was last left on, so it is switched off once rather than every frame.
@@ -877,7 +891,10 @@ export function EcuLabApp() {
     // whatever accessories are switched on.
     ecu: { ...ecuBundle, aux: liveAux },
   };
-  throttleRef.current = throttleInput;
+  // Not copied back from `throttleInput` on each render. The 20 Hz integrator and
+  // the slider both write the ref and the session field together; a render that
+  // assigned the session value back over the ref would restart nothing (progress
+  // lives in `pedalRef`) but it would quantize a rise that had already moved.
 
   // The engine runs continuously in the background at 20 Hz, integrating real
   // crankshaft dynamics and running one ECU control pass per step.
@@ -894,6 +911,26 @@ export function EcuLabApp() {
   // tick, so nothing stale reaches the engine.
   useEffect(() => {
     liveTimer.current = setInterval(() => {
+      // The slider owns the pedal while `direct` is set. A hold (key or pad)
+      // ramps; a release decays. Neither path dispatches once the value has
+      // settled, or a stopped engine would re-render at 20 Hz forever.
+      if (!throttleDirectRef.current) {
+        const holding = throttleHoldRef.current;
+        const prev = pedalRef.current;
+        const stepped = stepThrottlePedal({
+          holding,
+          shift: throttleShiftRef.current,
+          progress: holding ? prev.progress : 0,
+          origin: holding ? prev.origin : 0,
+          current: throttleRef.current,
+        }, 0.05);
+        if (holding) pedalRef.current = { progress: stepped.progress, origin: prev.origin };
+        const shown = Math.round(stepped.current * 10) / 10;
+        if (shown !== throttleRef.current) {
+          throttleRef.current = shown;
+          dispatch({ type: ACTIONS.SET_SESSION_FIELD, field: 'throttleInput', value: shown });
+        }
+      }
       dispatch({
         type: ACTIONS.LIVE_STEP,
         dt: 0.05,
@@ -906,14 +943,45 @@ export function EcuLabApp() {
     // — re-creating it would restart the engine's 20 Hz clock on every render.
   }, [dispatch]);
 
-  // The throttle pad's three pointer handlers. `throttleRef` is what the 20 Hz loop
-  // actually reads (the interval is installed once and never sees a re-render), so the
-  // dispatch and the ref write are one operation and belong together in the shell that
-  // owns the ref.
+  // `throttleRef` is what the 20 Hz loop reads (the interval is installed once and
+  // never sees a re-render), so the dispatch and the ref write are one operation.
   const setThrottleInput = (value) => {
-    dispatch({ type: ACTIONS.SET_SESSION_FIELD, field: 'throttleInput', value });
-    throttleRef.current = value;
+    const v = clamp(Number(value) || 0, 0, 100);
+    throttleRef.current = v;
+    dispatch({ type: ACTIONS.SET_SESSION_FIELD, field: 'throttleInput', value: v });
   };
+  // The slider. Latched: it stays where it was put, and the ramp does not fight it
+  // until the next hold starts from empty.
+  const setThrottleDirect = (value) => {
+    throttleDirectRef.current = true;
+    setThrottleInput(value);
+  };
+  const beginHold = () => {
+    throttleDirectRef.current = false;
+    throttleHoldRef.current = true;
+    pedalRef.current = { progress: 0, origin: throttleRef.current };
+  };
+  const pressHold = (source) => {
+    const wasHeld = throttleHoldsRef.current.size > 0;
+    throttleHoldsRef.current.add(source);
+    if (wasHeld) throttleHoldRef.current = true;
+    else beginHold();
+  };
+  const releaseHold = (source) => {
+    throttleHoldsRef.current.delete(source);
+    throttleHoldRef.current = throttleHoldsRef.current.size > 0;
+  };
+  const snapThrottle = () => {
+    throttleHoldsRef.current.clear();
+    throttleHoldRef.current = false;
+    throttleDirectRef.current = false;
+    throttleShiftRef.current = false;
+    pedalRef.current = { progress: 0, origin: 0 };
+    setThrottleInput(0);
+  };
+  // The keyboard effect is installed once and must see the latest of these.
+  const throttleControlsRef = useRef({ pressHold, releaseHold, snapThrottle });
+  throttleControlsRef.current = { pressHold, releaseHold, snapThrottle };
 
   // ---- Engine audio -------------------------------------------------------
   // Nothing about the note is decided here. `acousticDrive` turns the operating point
@@ -927,23 +995,27 @@ export function EcuLabApp() {
     dispatch({ type: ACTIONS.LIVE_PATCH, patch: { cranking: true } });
   };
   const stopEngine = () => {
-    setThrottleInput(0);
+    snapThrottle();
     dispatch({ type: ACTIONS.LIVE_PATCH, patch: { running: false, cranking: false } });
   };
 
-  // Safety net: if a pointerup/cancel is missed (scroll, app switch, lost focus)
-  // the throttle must still close, or the engine would hang at redline.
+  // A missed pad release (the pointer went up outside the pad) starts the lift-off.
+  // It does not zero a slider position: the slider is latched on purpose. Blur and
+  // hiding the tab still snap shut, or a backgrounded tab would leave the engine
+  // at redline. `snapThrottle` writes the ref the loop reads.
   useEffect(() => {
-    const release = () => { dispatch({ type: ACTIONS.SET_SESSION_FIELD, field: 'throttleInput', value: 0 }); throttleRef.current = 0; };
-    window.addEventListener('pointerup', release);
-    window.addEventListener('pointercancel', release);
-    window.addEventListener('blur', release);
-    document.addEventListener('visibilitychange', release);
+    const releasePad = () => throttleControlsRef.current.releaseHold('pad');
+    const snap = () => throttleControlsRef.current.snapThrottle();
+    const onHide = () => { if (document.hidden) snap(); };
+    window.addEventListener('pointerup', releasePad);
+    window.addEventListener('pointercancel', releasePad);
+    window.addEventListener('blur', snap);
+    document.addEventListener('visibilitychange', onHide);
     return () => {
-      window.removeEventListener('pointerup', release);
-      window.removeEventListener('pointercancel', release);
-      window.removeEventListener('blur', release);
-      document.removeEventListener('visibilitychange', release);
+      window.removeEventListener('pointerup', releasePad);
+      window.removeEventListener('pointercancel', releasePad);
+      window.removeEventListener('blur', snap);
+      document.removeEventListener('visibilitychange', onHide);
     };
     // `dispatch` is stable for the life of the store (useReducer guarantees it), so
     // this effect still installs its listeners exactly once — the dependency is here
@@ -1041,6 +1113,7 @@ export function EcuLabApp() {
   // The command palette (issue 63). Whether it is open is VIEW state like the route,
   // but nothing links to an open palette, so it is local rather than in the hash.
   const [paletteOpen, setPaletteOpen] = useState(false);
+  paletteOpenRef.current = paletteOpen;
   const openPalette = useCallback(() => setPaletteOpen(true), []);
   const closePalette = useCallback(() => setPaletteOpen(false), []);
   const [history] = useHistory();
@@ -1080,6 +1153,38 @@ export function EcuLabApp() {
     return () => window.removeEventListener('keydown', onKey);
   }, [appView]);
 
+  // Space, Up and W ramp the live throttle. Shift shortens the rise. The listener
+  // is installed once and reads refs: the palette and the route change without
+  // rebinding it, and a text field, the calibration grid and a focused button's
+  // Space are left alone (`throttleKeyIgnored`).
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if (e.key === 'Shift') {
+        throttleShiftRef.current = true;
+        return;
+      }
+      if (!isThrottleKey(e)) return;
+      if (throttleKeyIgnored(e, { paletteOpen: paletteOpenRef.current, appView: appViewRef.current })) return;
+      e.preventDefault();
+      if (e.repeat) return;
+      throttleControlsRef.current.pressHold(e.code || e.key);
+    };
+    const onKeyUp = (e) => {
+      if (e.key === 'Shift') {
+        throttleShiftRef.current = false;
+        return;
+      }
+      if (!isThrottleKey(e)) return;
+      throttleControlsRef.current.releaseHold(e.code || e.key);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('keyup', onKeyUp);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keyup', onKeyUp);
+    };
+  }, []);
+
   const ghost = ghostRun(runs, pinnedRunId);
 
   const chartData = useMemo(() => {
@@ -1098,6 +1203,11 @@ export function EcuLabApp() {
       };
     });
   }, [result, ghost, running, revealCount]);
+
+  // The point the sweep has drawn up to. While a pull is running this is the live
+  // readout; afterwards the peak cards are the summary. Loss is display-only.
+  const lossPct = drivetrainLossPct ?? MODEL_DRIVETRAIN_LOSS_PCT;
+  const sweepTip = chartData.length ? chartData[chartData.length - 1] : null;
 
   // The shell computes these for the same reason it computes `chartData`: the screen
   // is handed a model rather than deriving one.
@@ -1536,7 +1646,8 @@ export function EcuLabApp() {
             <LiveScreen
               tachFullScaleRpm={tachFullScaleRpm}
               onStart={startEngine} onStop={stopEngine}
-              onToggleSound={toggleSound} onThrottle={setThrottleInput}
+              onToggleSound={toggleSound} onThrottle={setThrottleDirect}
+              onThrottleHold={(held) => (held ? pressHold('pad') : releaseHold('pad'))}
               onTestSound={testSound}
             />
           </div>
@@ -1724,6 +1835,20 @@ export function EcuLabApp() {
             <div style={{ fontSize: 10.5, color: T.ink2, marginTop: 4, marginBottom: 4 }}>
               ~100 kPa is wide-open throttle naturally aspirated. Boost adds on top and walks the tables into the higher-MAP rows automatically.
             </div>
+            {!roadTest && (
+              <div style={{ marginTop: 10 }}>
+                <div style={{ fontSize: 12, color: T.ink2, marginBottom: 8, fontWeight: 600 }}>Drivetrain loss</div>
+                <Seg
+                  label="Drivetrain loss"
+                  options={[...DRIVETRAIN_LOSS_PRESETS]}
+                  value={lossPct}
+                  onChange={(v) => dispatch({ type: ACTIONS.SET_SESSION_FIELD, field: 'drivetrainLossPct', value: v })}
+                />
+                <div style={{ fontSize: 10.5, color: T.ink2, marginTop: 4, lineHeight: 1.45 }}>
+                  The dyno measures wheel power. Crank HP = WHP ÷ (1 − loss). The model takes {MODEL_DRIVETRAIN_LOSS_PCT}% between the flywheel and the wheels, so {MODEL_DRIVETRAIN_LOSS_PCT}% FWD is this engine&apos;s real crank figure.
+                </div>
+              </div>
+            )}
             {nitrous && (
               <div style={{ marginTop: 10 }}>
                 <Toggle label="Spray nitrous on this pull" sub={`${nitrous.shotHp} shot ${nitrous.kit} kit, inside the window on TUNE › NITROUS — the same arming switch as LIVE`}
@@ -1762,10 +1887,18 @@ export function EcuLabApp() {
             {result && (
               <>
                 {!roadTest && (
-                  <div style={{ display: 'flex', gap: 10, marginBottom: 14 }}>
-                    <StatTile label="PEAK WHP" value={result.peakHp} tone="acc" />
-                    <StatTile label="PEAK TQ" value={result.peakTq} unit="lb-ft" tone="alt" />
-                  </div>
+                  <>
+                    {running && sweepTip && (
+                      <div data-testid="dyno-live-readout" style={{ fontFamily: T.mono, fontSize: 12.5, fontWeight: 800, color: T.ink, marginBottom: 10 }}>
+                        {sweepTip.rpm} RPM · {sweepTip.hp} whp · {wheelToCrankRounded(sweepTip.hp, lossPct)} bhp · {sweepTip.torque} lb-ft
+                      </div>
+                    )}
+                    <div style={{ display: 'flex', gap: 10, marginBottom: 14, flexWrap: 'wrap' }}>
+                      <StatTile label="PEAK WHP" value={result.peakHp} tone="acc" />
+                      <StatTile label="CRANK HP" value={wheelToCrankRounded(result.peakHp, lossPct)} unit="bhp" />
+                      <StatTile label="PEAK TQ" value={result.peakTq} unit="lb-ft" tone="alt" />
+                    </div>
+                  </>
                 )}
 
                 {runs[1] && !running && !roadTest && (() => {
@@ -1845,6 +1978,7 @@ export function EcuLabApp() {
                     bands={running ? [] : bands}
                     wholePullCount={running ? 0 : wholePullCount}
                     onSelectRpm={selectLogRpm}
+                    lossPct={lossPct}
                   />
                 )}
 
