@@ -49,7 +49,8 @@ import {
 import React, { useMemo } from 'react';
 
 import {
-  INJECTOR_OPTS, FUEL_CHOICES, blowerCurve, blowerOf, deriveEngine, presetById, tankFuel,
+  INJECTOR_OPTS, FUEL_CHOICES, MODEL_DRIVETRAIN_LOSS_PCT, blowerCurve, blowerOf, deriveEngine, presetById, tankFuel,
+  wheelToCrankRounded,
 } from '../sim/index.js';
 import { BUILD_VERSION } from '../version.js';
 import { Button } from './primitives/Button.jsx';
@@ -242,7 +243,8 @@ export function StatusStrip({ onTutorial, onRepair, onSearch, onMenu }) {
   const [build] = useBuild();
   const [session] = useSession();
   const { engineConfig, presetId, turboOn, boostCurve, octaneIdx, injIdx } = build;
-  const { health, result } = session;
+  const { health, result, drivetrainLossPct } = session;
+  const lossPct = drivetrainLossPct ?? MODEL_DRIVETRAIN_LOSS_PCT;
   const roadTest = useRoadTest();
 
   // Keyed on `engineConfig` so the 20 Hz re-render does not re-derive the engine
@@ -297,7 +299,7 @@ export function StatusStrip({ onTutorial, onRepair, onSearch, onMenu }) {
         <div className={styles.readouts}>
           <StripField label="BOOST" value={noEngine ? '—' : turboOn || blower ? `${peakBoost.toFixed(1)} psi` : 'none'} />
           {noEngine ? <StripField label="HEALTH" value="—" /> : <HealthField pct={overallHealth} />}
-          <StripField label="LAST PULL" value={result ? (roadTest ? 'road test' : `${Math.round(result.peakHp)} whp`) : '—'} />
+          <StripField label="LAST PULL" value={result ? (roadTest ? 'road test' : `${Math.round(result.peakHp)} whp · ${wheelToCrankRounded(result.peakHp, lossPct)} bhp`) : '—'} />
           <EngineRunLight />
         </div>
         {/* Icon-only, so the label has to be spelled out: `title` alone leaves a

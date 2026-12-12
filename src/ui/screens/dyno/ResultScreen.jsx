@@ -24,10 +24,11 @@
  * Hue now carries series identity and opacity carries time.
  */
 
-import React from 'react';
+import React, { useMemo, useState } from 'react';
 
 import { CartesianGrid, Legend, Line, LineChart, ReferenceArea, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 
+import { MODEL_DRIVETRAIN_LOSS_PCT, wheelToCrankRounded } from '../../../sim/index.js';
 import { resolveBandRpm } from '../../components/eventBands.js';
 import { Panel } from '../../primitives/Panel.jsx';
 import { useRoadTest } from '../../state/StoreProvider.jsx';
@@ -97,6 +98,28 @@ function Band({ band, onSelectRpm, x, y, width, height, focusable = true }) {
 }
 
 /**
+ * Tooltip for the power chart. Always names wheel and crank, whichever trace is
+ * drawn: the plotted line is a view, the row still carries both figures.
+ *
+ * @param {{active?: boolean, payload?: Array<{payload: object}>, label?: number|string}} props
+ * @returns {React.ReactElement|null}
+ */
+function PowerTip({ active, payload, label }) {
+  if (!active || !payload?.length) return null;
+  const row = payload[0].payload;
+  if (!row) return null;
+  return (
+    <div className={styles.tip}>
+      <div className={styles.tipRpm}>{label} RPM</div>
+      <div>Wheel <b>{row.hp}</b> whp</div>
+      <div>Crank <b>{row.crankHp}</b> bhp</div>
+      <div>Torque <b>{row.torque}</b> lb-ft</div>
+      <div>Crank torque <b>{row.crankTorque}</b> lb-ft</div>
+    </div>
+  );
+}
+
+/**
  * @param {object} props
  * @param {Array<object>} props.chartData the shell's, shared with TUNE's ECU screen
  * @param {{redline: number}} props.engineDerived the shell's — see file header
@@ -105,9 +128,28 @@ function Band({ band, onSelectRpm, x, y, width, height, focusable = true }) {
  * @param {import('../../components/eventBands.js').EventBand[]} [props.bands]
  * @param {number} [props.wholePullCount] how many findings have no RPM at all
  * @param {(rpm: number|null) => void} [props.onSelectRpm]
+ * @param {number} [props.lossPct] drivetrain loss, percent, for the crank trace
  * @returns {React.ReactElement}
  */
-export function ResultScreen({ chartData, engineDerived, ghostLabel, bands = [], wholePullCount = 0, onSelectRpm = () => {} }) {
+export function ResultScreen({
+  chartData, engineDerived, ghostLabel, bands = [], wholePullCount = 0, onSelectRpm = () => {},
+  lossPct = MODEL_DRIVETRAIN_LOSS_PCT,
+}) {
+  // Hooks first: the redline read below throws when `engineDerived` is missing,
+  // and that throw has to come after every hook so a bad prop cannot change how
+  // many hooks ran.
+  const roadTest = useRoadTest();
+  const [trace, setTrace] = useState(/** @type {'wheel'|'crank'} */ ('wheel'));
+  // Wheel is what the sweep stored. Crank is that figure divided by (1 − loss).
+  // At 15% the divisor is the model's own DRIVETRAIN_EFF.
+  const traced = useMemo(() => chartData.map((p) => ({
+    ...p,
+    crankHp: p.hp == null ? undefined : wheelToCrankRounded(p.hp, lossPct),
+    crankTorque: p.torque == null ? undefined : wheelToCrankRounded(p.torque, lossPct),
+    prevCrankHp: p.prevHp == null ? undefined : wheelToCrankRounded(p.prevHp, lossPct),
+    prevCrankTorque: p.prevTorque == null ? undefined : wheelToCrankRounded(p.prevTorque, lossPct),
+  })), [chartData, lossPct]);
+  const wheel = trace === 'wheel';
   // The live tach needle and this chart's RPM axis both used to top out at a
   // hardcoded 7500 — correct only for the one preset whose redline happened to
   // match it. 1.05x redline gives the sweep's last point a little headroom
@@ -121,8 +163,6 @@ export function ResultScreen({ chartData, engineDerived, ghostLabel, bands = [],
     if (rpm !== null) onSelectRpm(rpm);
   };
 
-  const roadTest = useRoadTest();
-
   return (
     <>
       {roadTest ? (
@@ -134,16 +174,22 @@ export function ResultScreen({ chartData, engineDerived, ghostLabel, bands = [],
         </Panel>
       ) : (
       <Panel tight className={styles.panel} data-tour="dyno-power">
-        <div className={styles.chartLabel}>POWER &amp; TORQUE</div>
+        <div className={styles.chartHead}>
+          <div className={styles.chartLabel}>POWER &amp; TORQUE</div>
+          <div className={styles.trace} role="group" aria-label="Dyno power trace">
+            <button type="button" aria-pressed={wheel} onClick={() => setTrace('wheel')}>Wheel</button>
+            <button type="button" aria-pressed={!wheel} onClick={() => setTrace('crank')}>Crank</button>
+          </div>
+        </div>
         <ResponsiveContainer width="100%" height={200}>
           <LineChart
-            data={chartData} margin={{ top: 4, right: 12, left: -14, bottom: 0 }}
+            data={traced} margin={{ top: 4, right: 12, left: -14, bottom: 0 }}
             onClick={handleChartClick}
           >
             <CartesianGrid stroke={T.line} />
             <XAxis dataKey="rpm" stroke={T.ink2} fontSize={10} type="number" domain={[1500, dynoChartMaxRpm]} />
             <YAxis stroke={T.ink2} fontSize={10} />
-            <Tooltip contentStyle={{ background: T.panel2, border: `1px solid ${T.line}`, fontSize: 11 }} />
+            <Tooltip content={<PowerTip />} />
             <Legend wrapperStyle={{ fontSize: 11 }} />
             {bands.map((b) => (
               <ReferenceArea
@@ -151,10 +197,22 @@ export function ResultScreen({ chartData, engineDerived, ghostLabel, bands = [],
                 shape={(shapeProps) => <Band {...shapeProps} band={b} onSelectRpm={onSelectRpm} />}
               />
             ))}
-            {ghostLabel && <Line dataKey="prevHp" name={`${ghostLabel} WHP`} stroke={T.acc} strokeWidth={1.5} strokeDasharray="5 4" opacity={0.5} dot={false} isAnimationActive={false} />}
-            {ghostLabel && <Line dataKey="prevTorque" name={`${ghostLabel} TQ`} stroke={T.cyan} strokeWidth={1.5} strokeDasharray="5 4" opacity={0.5} dot={false} isAnimationActive={false} />}
-            <Line dataKey="hp" name="WHP" stroke={T.acc} strokeWidth={2} dot={false} isAnimationActive={false} />
-            <Line dataKey="torque" name="Torque" stroke={T.cyan} strokeWidth={2} dot={false} isAnimationActive={false} />
+            {ghostLabel && (
+              <Line
+                dataKey={wheel ? 'prevHp' : 'prevCrankHp'}
+                name={wheel ? `${ghostLabel} WHP` : `${ghostLabel} crank`}
+                stroke={T.acc} strokeWidth={1.5} strokeDasharray="5 4" opacity={0.5} dot={false} isAnimationActive={false}
+              />
+            )}
+            {ghostLabel && (
+              <Line
+                dataKey={wheel ? 'prevTorque' : 'prevCrankTorque'}
+                name={wheel ? `${ghostLabel} TQ` : `${ghostLabel} crank lb-ft`}
+                stroke={T.cyan} strokeWidth={1.5} strokeDasharray="5 4" opacity={0.5} dot={false} isAnimationActive={false}
+              />
+            )}
+            <Line dataKey={wheel ? 'hp' : 'crankHp'} name={wheel ? 'WHP' : 'Crank bhp'} stroke={T.acc} strokeWidth={2} dot={false} isAnimationActive={false} />
+            <Line dataKey={wheel ? 'torque' : 'crankTorque'} name={wheel ? 'Torque' : 'Crank lb-ft'} stroke={T.cyan} strokeWidth={2} dot={false} isAnimationActive={false} />
           </LineChart>
         </ResponsiveContainer>
       </Panel>

@@ -92,10 +92,12 @@ function TrimBar({ label, value }) {
  * @param {() => void} props.onStop
  * @param {() => void} props.onToggleSound
  * @param {() => void} props.onTestSound plays one note through the engine's own graph
- * @param {(percent: number) => void} props.onThrottle driver throttle input, 0 or 100
+ * @param {(percent: number) => void} props.onThrottle slider position, 0..100, applied at once
+ * @param {(holding: boolean) => void} [props.onThrottleHold] pad press and release.
+ *   The shell ramps while this is held; releasing starts the lift-off.
  * @returns {React.ReactElement}
  */
-export function LiveScreen({ tachFullScaleRpm, onStart, onStop, onToggleSound, onTestSound, onThrottle }) {
+export function LiveScreen({ tachFullScaleRpm, onStart, onStop, onToggleSound, onTestSound, onThrottle, onThrottleHold = () => {} }) {
   const [session, dispatch] = useSession();
   const { soundOn, throttleInput, volume, audioStatus } = session;
   // `SessionState.live` is typed `object` because the live model it holds is built in
@@ -107,6 +109,16 @@ export function LiveScreen({ tachFullScaleRpm, onStart, onStop, onToggleSound, o
   // The busier injector bank: a staged port kit has its own duty, and can be at its limit
   // while the direct injectors are not. The pulse width is read from the same bank.
   const busiest = live.live ? busiestBank(live.live) : null;
+  const throttlePct = Math.round(throttleInput);
+  // The pad is a hold, not a switch. Partial openings say so; only the top of the
+  // ramp reads as wide open. The engine-off line stays until there is something to rev.
+  const padText = !live.running
+    ? 'START THE ENGINE FIRST'
+    : throttlePct >= 97
+      ? 'WIDE OPEN THROTTLE'
+      : throttlePct >= 1
+        ? `THROTTLE ${throttlePct}%`
+        : 'HOLD W · ↑ · SPACE';
 
   return (
     <>
@@ -168,17 +180,49 @@ export function LiveScreen({ tachFullScaleRpm, onStart, onStop, onToggleSound, o
 
         <div
           className={styles.pad}
+          role="button"
+          tabIndex={0}
+          aria-label="Hold to open the throttle"
           data-open={throttleInput > 0 ? 'true' : 'false'}
           data-running={live.running ? 'true' : 'false'}
-          onPointerDown={(e) => { e.currentTarget.setPointerCapture?.(e.pointerId); onThrottle(100); }}
-          onPointerUp={() => onThrottle(0)}
-          onPointerCancel={() => onThrottle(0)}
+          onPointerDown={(e) => { e.currentTarget.setPointerCapture?.(e.pointerId); onThrottleHold(true); }}
+          onPointerUp={() => onThrottleHold(false)}
+          onPointerCancel={() => onThrottleHold(false)}
+          onKeyDown={(e) => {
+            if (e.key !== ' ' && e.key !== 'Enter') return;
+            // The window handler leaves Space on a button alone so it can activate
+            // the control. This pad's activation IS the hold, so it takes the key
+            // here and stops it reaching that handler a second time.
+            e.preventDefault();
+            e.stopPropagation();
+            if (e.repeat) return;
+            onThrottleHold(true);
+          }}
+          onKeyUp={(e) => {
+            if (e.key !== ' ' && e.key !== 'Enter') return;
+            e.preventDefault();
+            e.stopPropagation();
+            onThrottleHold(false);
+          }}
         >
           <div className={styles.padFill} style={{ width: `${clamp(live.effThrottle ?? 0, 0, 100)}%` }} />
-          <span className={styles.padLabel}>
-            {!live.running ? 'START THE ENGINE FIRST' : throttleInput > 0 ? 'WIDE OPEN THROTTLE' : 'PRESS AND HOLD TO REV'}
-          </span>
+          <span className={styles.padLabel}>{padText}</span>
         </div>
+        <label className={styles.sliderRow}>
+          <span className={styles.volumeLabel}>PEDAL</span>
+          <input
+            type="range"
+            min={0}
+            max={100}
+            step={1}
+            value={Math.min(100, Math.max(0, throttlePct))}
+            onChange={(e) => onThrottle(Number(e.target.value))}
+            aria-label="Throttle position"
+            className={styles.volumeSlider}
+          />
+          <span className={styles.volumeValue}>{throttlePct}%</span>
+        </label>
+        <p className={styles.hint}>Hold W, ↑ or Space to roll on. Shift is quicker. Drag the slider to set a position.</p>
 
         {/* An engine is the loudest thing in the app and the one a player is most
             likely to want turned down without turning off. It writes the same session

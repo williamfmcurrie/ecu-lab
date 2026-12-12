@@ -97,18 +97,26 @@ describe('LiveScreen', () => {
     expect(screen.getByRole('status', { name: 'Engine speed' }).textContent).toBe('0');
   });
 
-  it('opens and closes the throttle through the shell, which owns the ref the loop reads', () => {
+  it('tells the shell when the pad is held, and sets the slider directly', () => {
+    // The pad is a hold: the shell ramps it. The slider is a position, written
+    // straight through. This screen must not turn a drag into a 0/100 step.
     const onThrottle = vi.fn();
+    const onThrottleHold = vi.fn();
     mount(
       <LiveScreen
         tachFullScaleRpm={7500}
-        onStart={noop} onStop={noop} onToggleSound={noop} onTestSound={noop} onThrottle={onThrottle}
+        onStart={noop} onStop={noop} onToggleSound={noop} onTestSound={noop}
+        onThrottle={onThrottle} onThrottleHold={onThrottleHold}
       />,
     );
-    const pad = screen.getByText('START THE ENGINE FIRST').parentElement;
+    const pad = screen.getByRole('button', { name: 'Hold to open the throttle' });
     fireEvent.pointerDown(pad);
     fireEvent.pointerUp(pad);
-    expect(onThrottle.mock.calls).toEqual([[100], [0]]);
+    expect(onThrottleHold.mock.calls).toEqual([[true], [false]]);
+    expect(onThrottle).not.toHaveBeenCalled();
+
+    fireEvent.change(screen.getByRole('slider', { name: 'Throttle position' }), { target: { value: '37' } });
+    expect(onThrottle).toHaveBeenCalledWith(37);
   });
 });
 

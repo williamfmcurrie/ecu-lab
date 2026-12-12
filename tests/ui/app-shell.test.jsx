@@ -182,8 +182,9 @@ describe('the status strip', () => {
       type: ACTIONS.SET_SESSION_FIELD, field: 'result', value: { peakHp: 12345, peakTq: 1, points: [], events: [] },
     }));
 
-    // Wheel horsepower, labelled as every other power figure in the app is.
-    expect(screen.getByText('12345 whp')).toBeTruthy();
+    // Wheel horsepower, plus the crank figure at the model's 15% loss:
+    // 12345 / 0.85 rounds to 14524. The strip reads both off the store.
+    expect(screen.getByText('12345 whp · 14524 bhp')).toBeTruthy();
   });
 });
 
