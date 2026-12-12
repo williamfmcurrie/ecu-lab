@@ -1,7 +1,7 @@
 {
   "name": "ecu-lab",
   "version": "1.13.0",
-  "description": "An engine management and tuning simulator. Design an engine, edit the same three calibration tables a real tuner edits, run a dyno pull, and read a log that explains what went right or wrong.",
+  "description": "Honda ECU Lab: a Honda tuning garage on the ECU Lab engine simulator. Launch a DC5, Jazz, ED9, DC2 or H22, edit the calibration tables, run a dyno pull, and read a log that explains what went right or wrong.",
   "keywords": [
     "engine",
     "tuning",

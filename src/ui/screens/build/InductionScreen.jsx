@@ -124,6 +124,7 @@ export function InductionScreen({ active, onToggle }) {
           `<button disabled={mods[key]}>` where `disabled` means *installed*, switched
           visually with `data-installed` rather than a `Button` variant — see the brief
           for why this stays a plain button. */}
+      <div className={styles.label}>Removable bolt-ons</div>
       <div className={styles.list}>
         {MODS_HERE.map((key) => (
           <button

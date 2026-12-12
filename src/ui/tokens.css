@@ -2,23 +2,24 @@
    tests/tokens.test.js — change one and you must change the other. */
 
 :root {
-  --bg: #0a0d14;
-  --panel: #131824;
-  --panel2: #1a2130;
-  --panel3: #212a3c;
+  --bg: #0c0c0e;
+  --panel: #141416;
+  --panel2: #1c1c20;
+  --panel3: #26262c;
 
-  --line: #262f42;
-  --line-hi: #33405a;
+  --line: #323238;
+  --line-hi: #45454c;
 
-  --ink: #e9eef8;
-  --ink-soft: #c8d2e2;
-  --ink2: #8792a8;
-  --ink3: #5c6880;
+  --ink: #f7f6f2;
+  --ink-soft: #e4e2dc;
+  --ink2: #9a9892;
+  --ink3: #6e6c66;
 
-  --acc: #4c9eff;
-  --acc-ink: #8fc2ff;
-  --acc-bg: #0f2033;
-  --acc-on: #04162e;
+  --acc: #e60012;
+  --acc-ink: #ff9a96;
+  --acc-bg: #2a1014;
+  --acc-on: #fff8f6;
+  --acc-press: #b3000e;
 
   --ok: #35e08a;
   --ok-ink: #7fe8b4;
@@ -43,7 +44,7 @@
   --mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
   --sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 
-  --acc-rgb: 76, 158, 255;
+  --acc-rgb: 230, 0, 18;
   --shadow-rgb: 0, 0, 0;
 
   /* Font-size scale, small to large. See the matching comment in tokens.js for

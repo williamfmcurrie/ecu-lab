@@ -4,22 +4,29 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="dark" />
-    <meta name="theme-color" content="#0a0d14" />
+    <meta name="theme-color" content="#0c0c0e" />
+    <meta name="application-name" content="Honda ECU Lab" />
     <meta
       name="description"
-      content="An engine management and tuning simulator. Design an engine, edit the calibration tables a real tuner edits, run a dyno pull, and read a log explaining what went right or wrong."
+      content="Honda ECU Lab. A Type R tuning garage: launch a DC5 Integra Type R, Jazz, ED9, DC2 or H22, set the VTEC crossover and VTC, read a Link G4 log, and save the tune. Engine physics based on ECU Lab by DNiev, MIT."
     />
-    <title>ECU Lab — Caribou Tuning</title>
+    <meta property="og:title" content="Honda ECU Lab" />
+    <meta
+      property="og:description"
+      content="Honda tuning garage. DC5, Jazz, ED9, DC2, H22 and the street turbos, with VTEC, VTC, real logs and tune files up front."
+    />
+    <title>Honda ECU Lab</title>
+    <link rel="icon" href="%BASE_URL%favicon.svg" type="image/svg+xml" />
     <style>
       /* The app renders dark-on-dark and is laid out for mobile first. Set the page
          background here so there is no white flash before React mounts. */
-      html, body { margin: 0; padding: 0; background: #0a0d14; }
+      html, body { margin: 0; padding: 0; background: #0c0c0e; }
       body { -webkit-font-smoothing: antialiased; overscroll-behavior: none; }
       /* Every control in the app is a <button>; normalise them once, globally, rather
          than repeating a reset in each inline style object. */
       button { font: inherit; cursor: pointer; color: inherit; }
       button:focus-visible, [role="gridcell"]:focus-visible {
-        outline: 2px solid #4c9eff;
+        outline: 2px solid #e60012;
         outline-offset: 2px;
       }
       @media (prefers-reduced-motion: reduce) {

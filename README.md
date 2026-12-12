@@ -1,4 +1,6 @@
-# ECU Lab
+# Honda ECU Lab
+
+This fork opens in the Honda garage: DC5, Jazz, ED9, DC2, H22 and the B, H and K street turbos, with VTEC, VTC, real logs and tune files up front. Engine physics based on ECU Lab by DNiev, MIT.
 
 ### An engine management and tuning simulator.
 

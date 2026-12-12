@@ -124,6 +124,9 @@
   display: flex;
   flex-shrink: 0;
   flex-direction: column;
+  /* 2px matches the nav's active marker: a Type R stripe, not a spacing step. */
+  padding-left: var(--sp-sm);
+  border-left: 2px solid var(--acc);
   white-space: nowrap;
 }
 

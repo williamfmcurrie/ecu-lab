@@ -25,10 +25,57 @@ import { Note } from '../../primitives/Note.jsx';
 import { Panel } from '../../primitives/Panel.jsx';
 import { Seg } from '../../primitives/Seg.jsx';
 import { Select } from '../../primitives/Select.jsx';
+import { hondaFirstGroups } from '../../hondaGarage.js';
 import { ACTIONS } from '../../state/reducer.js';
 import { useBuild, useHistory, useSession, useTune } from '../../state/StoreProvider.jsx';
 
 import styles from './EngineScreen.module.css';
+
+/**
+ * VTEC crossover and VTC trim. Hoisted to the top of the section on a Honda (and on
+ * any engine that actually has VTEC) so the two controls are the first thing in the
+ * garage, not a slider under the bore and the springs.
+ * @param {object} props
+ * @param {object} props.engineConfig
+ * @param {(patch: object) => void} props.setCfg
+ * @param {'vtec'|'vtc'|'both'} props.part
+ * @returns {React.ReactElement|null}
+ */
+function CamControls({ engineConfig, setCfg, part }) {
+  const vtec = part !== 'vtc' && engineConfig.vtec ? (
+    <>
+      <div className={styles.labelSpaced}>VTEC crossover: {engineConfig.vtec.crossoverRpm} rpm</div>
+      <input
+        type="range" aria-label="VTEC crossover RPM"
+        min={3000} max={Math.max(4000, (engineConfig.redline ?? 8000) - 400)} step={100}
+        value={engineConfig.vtec.crossoverRpm}
+        onChange={(e) => setCfg({ vtec: { ...engineConfig.vtec, crossoverRpm: Number(e.target.value) } })}
+        className={styles.slider}
+      />
+      <div className={styles.footnote}>
+        Below this the low lobe ({engineConfig.camDuration}°) fills the cylinder. Above it the pin locks the high lobe ({engineConfig.vtec.highCamDuration}°). The handover is a few hundred RPM wide, which is how long the pin takes.
+      </div>
+    </>
+  ) : null;
+  const phased = engineConfig.vvt === 'intake' || engineConfig.vvt === 'dual';
+  const vtc = part !== 'vtec' && phased ? (
+    <>
+      <div className={styles.labelSpaced}>VTC trim: {(engineConfig.vtcOffsetDeg ?? 0) > 0 ? '+' : ''}{engineConfig.vtcOffsetDeg ?? 0}° on the intake schedule</div>
+      <input
+        type="range" aria-label="VTC cam advance trim"
+        min={-20} max={20} step={1}
+        value={engineConfig.vtcOffsetDeg ?? 0}
+        onChange={(e) => setCfg({ vtcOffsetDeg: Number(e.target.value) })}
+        className={styles.slider}
+      />
+      <div className={styles.footnote}>
+        Added to the intake-cam target on TUNE › VVT, then held inside the phaser&apos;s travel. Advance traps more at low speed and gives it back up top. Zero is the schedule the calibration was written for.
+      </div>
+    </>
+  ) : null;
+  if (!vtec && !vtc) return null;
+  return <>{vtec}{vtc}</>;
+}
 
 /** How BUILD names a figure the app assumed for a player's own engine, with the value it used. */
 const ASSUMED_LABEL = {
@@ -127,6 +174,16 @@ export function EngineScreen({ active, onToggle, engineDerived, activePreset, ve
     ? { bottomEnd: undefined, bottomEndRatedRpm: factoryRatedRpm }
     : { bottomEnd: id, bottomEndRatedRpm: undefined });
 
+  // VTEC always comes up top: it is the Honda control. VTC comes up with it on a Honda,
+  // and stays next to the phaser selector on every other engine (a BMW's VANOS is not
+  // a VTC trim). An engine with neither, the ED9 included, gets no empty panel.
+  const hasVtec = Boolean(engineConfig.vtec);
+  const hasVtc = engineConfig.vvt === 'intake' || engineConfig.vvt === 'dual';
+  const hoistCams = hasVtec || (hasVtc && activePreset?.manufacturer === 'Honda');
+  let camKicker = 'VTC';
+  if (hasVtec && hasVtc) camKicker = 'VTEC & VTC';
+  else if (hasVtec) camKicker = 'VTEC';
+
   return (
     <BuildSection
       active={active} onClick={() => onToggle('engine')}
@@ -142,7 +199,7 @@ export function EngineScreen({ active, onToggle, engineDerived, activePreset, ve
         // that reason rather than moved into the stylesheet.
         style={{ display: 'block', marginBottom: 13 }}
         label="Start From a Real Engine"
-        groups={PRESET_GROUPS.map((g) => ({
+        groups={hondaFirstGroups(PRESET_GROUPS).map((g) => ({
           label: g.manufacturer,
           // The heading carries the manufacturer, so strip it off the option
           // where the name spells it the same way: "BMW B58B30M0" under a "BMW"
@@ -233,6 +290,12 @@ export function EngineScreen({ active, onToggle, engineDerived, activePreset, ve
               CANCEL
             </Button>
           </div>
+        </div>
+      )}
+      {hoistCams && (
+        <div className={styles.hondaCams}>
+          <div className={styles.hondaKicker}>{camKicker}</div>
+          <CamControls engineConfig={engineConfig} setCfg={setCfg} part="both" />
         </div>
       )}
       {undoable && (
@@ -361,38 +424,10 @@ export function EngineScreen({ active, onToggle, engineDerived, activePreset, ve
         <br /><br />A <b className={styles.em}>second spark plug</b> lights the charge in two places, so each flame has less of the chamber to cross and the burn is shorter: the modern Hemi runs two for that reason.
       </ExpandableInfo>
 
-      {engineConfig.vtec && (
-        <>
-          <div className={styles.labelSpaced}>VTEC crossover: {engineConfig.vtec.crossoverRpm} rpm</div>
-          <input
-            type="range" aria-label="VTEC crossover RPM"
-            min={3000} max={Math.max(4000, (engineConfig.redline ?? 8000) - 400)} step={100}
-            value={engineConfig.vtec.crossoverRpm}
-            onChange={(e) => setCfg({ vtec: { ...engineConfig.vtec, crossoverRpm: Number(e.target.value) } })}
-            className={styles.slider}
-          />
-          <div className={styles.footnote}>
-            Below this the low lobe ({engineConfig.camDuration}°) fills the cylinder. Above it the pin locks the high lobe ({engineConfig.vtec.highCamDuration}°). The handover is a few hundred RPM wide, which is how long the pin takes.
-          </div>
-        </>
-      )}
+      {!hoistCams && <CamControls engineConfig={engineConfig} setCfg={setCfg} part="vtec" />}
       <div className={styles.label}>Cam Phasers</div>
       <Seg label="Cam phasers" options={VVT_OPTS.map((o) => ({ id: o.id, label: o.label }))} value={engineConfig.vvt ?? 'none'} onChange={(v) => setCfg({ vvt: v })} equal />
-      {(engineConfig.vvt === 'intake' || engineConfig.vvt === 'dual') && (
-        <>
-          <div className={styles.labelSpaced}>VTC trim: {(engineConfig.vtcOffsetDeg ?? 0) > 0 ? '+' : ''}{engineConfig.vtcOffsetDeg ?? 0}° on the intake schedule</div>
-          <input
-            type="range" aria-label="VTC cam advance trim"
-            min={-20} max={20} step={1}
-            value={engineConfig.vtcOffsetDeg ?? 0}
-            onChange={(e) => setCfg({ vtcOffsetDeg: Number(e.target.value) })}
-            className={styles.slider}
-          />
-          <div className={styles.footnote}>
-            Added to the intake-cam target on TUNE › VVT, then held inside the phaser&apos;s travel. Advance traps more at low speed and gives it back up top. Zero is the schedule the calibration was written for.
-          </div>
-        </>
-      )}
+      {!hoistCams && <CamControls engineConfig={engineConfig} setCfg={setCfg} part="vtc" />}
       <ExpandableInfo title="What a cam phaser does — and what it does not">
         A phaser turns the camshaft against the crank with oil pressure, moving every event on that cam by the same angle. It does not change the lobe: duration and lift are the grind's. What it changes is <i>when</i> — and that is enough to move the torque curve, because the intake valve closing is what decides how much charge is trapped.
         <br /><br />Advance the intake and it closes earlier: at low speed the charge has no momentum to keep filling after bottom dead centre, so closing early traps more of it; at high speed it cuts the ramming short. Every move also changes overlap, and overlap decides how much burned gas stays in the cylinder. The targets live on <b className={styles.em}>TUNE › VVT</b>; parked at zero, a phased engine is exactly the fixed-cam one.

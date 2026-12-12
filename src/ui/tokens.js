@@ -28,28 +28,34 @@ export const camelToKebab = (s) => s.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLo
 
 /** @type {Readonly<Record<string,string>>} */
 export const tokens = Object.freeze({
-  // Surfaces, darkest to lightest. The base is blue-black rather than neutral grey
-  // because red reads harder against blue than against grey.
-  bg: '#0a0d14',
-  panel: '#131824',
-  panel2: '#1a2130',
-  panel3: '#212a3c',
+  // Surfaces, darkest to lightest. Carbon rather than blue-black: the garage reads as
+  // Championship White on carbon, and the Type R red is the only brand colour.
+  bg: '#0c0c0e',
+  panel: '#141416',
+  panel2: '#1c1c20',
+  panel3: '#26262c',
 
   // Borders.
-  line: '#262f42',
-  lineHi: '#33405a',
+  line: '#323238',
+  lineHi: '#45454c',
 
-  // Text, four steps from primary to faintest.
-  ink: '#e9eef8',
-  inkSoft: '#c8d2e2',
-  ink2: '#8792a8',
-  ink3: '#5c6880',
+  // Text. `ink` is Championship White. The steps below it stay neutral so the
+  // telemetry still reads, and `ink2` clears 4.5:1 on the lightest surface.
+  ink: '#f7f6f2',
+  inkSoft: '#e4e2dc',
+  ink2: '#9a9892',
+  ink3: '#6e6c66',
 
-  // Accent. `accOn` is text placed ON an accent fill — it must never be a grey.
-  acc: '#4c9eff',
-  accInk: '#8fc2ff',
-  accBg: '#0f2033',
-  accOn: '#04162e',
+  // Accent. Type R red (#e60012). `accOn` is the label ON that fill — Championship
+  // White, never a grey. `accInk` is the same red lifted until it is readable as
+  // small text on carbon. `accPress` is the hover fill, darker than `acc`: a lighter
+  // hover would put the white label on a pale red. Danger stays the brighter alarm
+  // red, so a warning is not the same colour as a button.
+  acc: '#e60012',
+  accInk: '#ff9a96',
+  accBg: '#2a1014',
+  accOn: '#fff8f6',
+  accPress: '#b3000e',
 
   // Status. Reserved for engine state. Never used as decoration.
   ok: '#35e08a',
@@ -87,7 +93,7 @@ export const tokens = Object.freeze({
 
   // Bare RGB triplets, so translucent washes can be built from the same colours
   // rather than re-typing them at a new alpha. See accAlpha/shadowAlpha below.
-  accRgb: '76, 158, 255',
+  accRgb: '230, 0, 18',
   shadowRgb: '0, 0, 0',
 
   // Font-size scale, small to large. Named by role/size rather than kept as the

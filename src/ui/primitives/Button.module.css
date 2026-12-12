@@ -44,7 +44,9 @@
   background: var(--acc);
   color: var(--acc-on);
 }
-.primary:hover:not(:disabled) { background: var(--acc-ink); }
+/* Darken, don't lift. `acc-ink` is the light text red; using it as the hover fill
+   would put the white label on a pale red. `acc-press` stays under the label. */
+.primary:hover:not(:disabled) { background: var(--acc-press); }
 
 .ghost {
   background: transparent;

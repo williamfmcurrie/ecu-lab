@@ -277,7 +277,7 @@ export function StatusStrip({ onTutorial, onRepair, onSearch, onMenu }) {
             here at the strip's leading edge, sized for a slim strip rather than a
             transplant of the header's larger type scale — see AppShell.module.css. */}
         <div className={styles.brand}>
-          <span className={styles.brandMaker}>CARIBOU TUNING</span>
+          <span className={styles.brandMaker}>HONDA</span>
           <span className={styles.brandProduct}>ECU Lab</span>
         </div>
         {/* The build line, moved here from the header. Its shape is pinned by

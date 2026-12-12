@@ -1,0 +1,48 @@
+/* Honda tools. They wrap onto a second line on a phone so a label is never cut
+   off the edge of a sideways scroller. */
+
+.dock {
+  padding: var(--sp-md) var(--sp-xl) 0;
+}
+
+.kicker {
+  margin-bottom: 6px;
+  font-size: var(--fs-micro);
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--acc-ink);
+}
+
+.rail {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(148px, 1fr));
+  gap: 8px;
+}
+
+.tool {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  align-items: flex-start;
+  padding: 10px 12px;
+  text-align: left;
+  color: var(--ink);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+}
+
+.tool:hover { border-color: var(--acc); background: var(--panel2); }
+.tool:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+
+.label {
+  font-size: var(--fs-sm);
+  font-weight: 800;
+}
+
+.detail {
+  font-size: var(--fs-xs);
+  line-height: 1.35;
+  color: var(--ink2);
+}

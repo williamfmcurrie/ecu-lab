@@ -90,6 +90,7 @@ import { SparkScreen } from './screens/tune/SparkScreen.jsx';
 import { DataScreen } from './screens/dyno/DataScreen.jsx';
 import { LogCompareScreen } from './screens/dyno/LogCompareScreen.jsx';
 import { TuneFileBar } from './components/TuneFileBar.jsx';
+import { HondaToolRail } from './components/HondaToolRail.jsx';
 import { HistoryScreen } from './screens/dyno/HistoryScreen.jsx';
 import { LogScreen } from './screens/dyno/LogScreen.jsx';
 import { EngineStart } from './screens/build/EngineStart.jsx';
@@ -1394,6 +1395,16 @@ export function EcuLabApp() {
     paletteCommands.push(...pageCommands(sectionFlags, go));
   }
 
+  // The garage loads a catalogue engine and opens the screen that tool lives on.
+  // ENTER_SANDBOX first: from CAREER it puts the customer's car back on its lift
+  // before the preset replaces the bench. In SANDBOX it is a no-op.
+  const openGarage = (presetId, tab, section) => {
+    dispatch({ type: ACTIONS.ENTER_SANDBOX });
+    const preset = presetById(presetId);
+    if (preset) dispatch({ type: ACTIONS.APPLY_PRESET, preset: applyPreset(preset) });
+    goSection(tab, section);
+  };
+
   if (appView === 'start') {
     return (
       <StartScreen
@@ -1405,9 +1416,10 @@ export function EcuLabApp() {
           dispatch({ type: ACTIONS.ENTER_SANDBOX });
           goTab('build');
         }}
+        onLaunch={openGarage}
         onTutorial={goTutorial}
         version={BUILD_VERSION}
-        dial={<DialMark size={92} pct={0.62} />}
+        dial={<DialMark size={64} pct={0.62} />}
       />
     );
   }
@@ -1478,6 +1490,9 @@ export function EcuLabApp() {
         banner={inCareer ? <CareerBar career={career} onShop={() => changeTab('shop')} onHandBack={handBack} /> : null}
       >
         {!inCareer && <MissionCoach route={route} onCourse={goCourse} />}
+        {!inCareer && !engineMissing && activePreset?.manufacturer === 'Honda' && (
+          <HondaToolRail dock onOpen={(tool) => goSection(tool.tab, tool.section)} />
+        )}
         {inCareer && !career.working && tab !== 'shop' && (
           <div style={{ padding: 16 }}>
             <Panel>

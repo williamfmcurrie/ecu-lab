@@ -243,13 +243,14 @@ describe('EngineScreen — the undo offer', () => {
     // The prefix regex above is the brief's own query, kept as-is. It is satisfied by
     // construction if the label is ever hardcoded wrong, so it is not enough on its
     // own — pin the FULL accessible name as a literal too, naming the preset actually
-    // selected (`target` resolves to 'vq35de-revup', the default engine).
-    expect(screen.getByRole('button', { name: 'Undo Preset · Nissan VQ35DE Rev-Up' })).toBeTruthy();
+    // selected (`target` is the first option that is not the current value: Honda,
+    // the first optgroup).
+    expect(screen.getByRole('button', { name: 'Undo Preset · Honda Jazz 1.4 i-VTEC (L13Z1)' })).toBeTruthy();
     // The visible sentence and the button's visible label are the only things a
     // sighted player reads — every query above goes through `aria-label`, so nothing
     // else pins them. Literal text, not derived from anything the component reads.
     expect(screen.getByText(
-      'Preset · Nissan VQ35DE Rev-Up replaced your tune. Undo restores the tables and hardware as they were before it.',
+      'Preset · Honda Jazz 1.4 i-VTEC (L13Z1) replaced your tune. Undo restores the tables and hardware as they were before it.',
     )).toBeTruthy();
     expect(screen.getByRole('button', { name: /^Undo Preset · / }).textContent).toBe('UNDO');
 
@@ -338,7 +339,7 @@ describe('EngineScreen — the undo offer', () => {
     // here would assert nothing beyond the query itself — pin the actual accessible
     // name as a literal instead, so this line carries real weight.
     expect(screen.getByRole('button', { name: /^Undo Preset · / }).getAttribute('aria-label'))
-      .toBe('Undo Preset · Nissan VQ35DE Rev-Up');
+      .toBe('Undo Preset · Honda Jazz 1.4 i-VTEC (L13Z1)');
 
     fireEvent.click(screen.getByRole('button', { name: 'EDIT VE' }));
 
