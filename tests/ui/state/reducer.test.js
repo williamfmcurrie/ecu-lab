@@ -1757,6 +1757,10 @@ describe('snapshot field coverage', () => {
       type: ACTIONS.SET_LAYOUT, layout: 'gm-gen3', ve: [[1]], timing: [[2]], afr: [[3]],
       baseline: { ve: [[1]], timing: [[2]], afr: [[3]] },
     },
+    [ACTIONS.LOAD_TUNE]: {
+      type: ACTIONS.LOAD_TUNE,
+      tune: { ve: [[1]], timing: [[2]], afr: [[3]], boostCurve: [0, 0, 0, 0, 0, 0, 0, 0], mafScalar: 1 },
+    },
   };
   const examplesIn = (scope) => Object.keys(UNDO_SCOPE)
     .filter((type) => UNDO_SCOPE[type] === scope)

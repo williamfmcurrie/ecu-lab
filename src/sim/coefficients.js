@@ -662,6 +662,11 @@ export const COEFF = {
   FLOAT_PER_CAM_DEG: 14,
   FLOAT_COLLAPSE_RPM: 1100,    // RPM band over which filling collapses past float
   FLOAT_COLLAPSE_FLOOR: 0.30,
+  // How far either side of the crossover the VTEC pin takes to hand the rocker from the
+  // low lobe to the high one, RPM. A solenoid and a sliding pin do not switch in one
+  // crank degree; a few hundred RPM is the handover a B-series or K-series actually
+  // makes. The blend is this wide on each side of the crossover the player sets.
+  VTEC_SWITCH_HALF_RPM: 250,
 
   // --- Mixture targets ---
   BEST_AFR_NA: 12.85,          // lambda ~0.87, mid of the published best-torque band

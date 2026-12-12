@@ -91,10 +91,10 @@ export function InductionScreen({ active, onToggle }) {
   });
 
   const installMod = (key) => {
-    if (mods[key]) return;
-    // Fitting a part changes airflow but does NOT edit your logged VE table — the
-    // VE tab will show the gap and let you accept it once you understand why.
-    dispatch({ type: ACTIONS.SET_BUILD_FIELD, field: 'mods', value: { ...mods, [key]: true } });
+    // Fitting or removing a part changes airflow but does NOT edit the VE table —
+    // the VE tab shows the gap either way. An intercooler can come off a turbo; the
+    // next pull is then the hot one.
+    dispatch({ type: ACTIONS.SET_BUILD_FIELD, field: 'mods', value: { ...mods, [key]: !mods[key] } });
   };
 
   const ceiling = COMPRESSOR_OPTS[compressorIdx].boostCeiling;
@@ -127,12 +127,12 @@ export function InductionScreen({ active, onToggle }) {
       <div className={styles.list}>
         {MODS_HERE.map((key) => (
           <button
-            key={key} onClick={() => installMod(key)} disabled={mods[key]}
+            key={key} onClick={() => installMod(key)}
             className={styles.card} data-installed={mods[key] ? 'true' : 'false'}
           >
             <div className={styles.cardHead}>
               <span className={styles.cardLabel} data-installed={mods[key] ? 'true' : 'false'}>{MOD_INFO[key].label}</span>
-              <span className={styles.cardStatus} data-installed={mods[key] ? 'true' : 'false'}>{mods[key] ? 'INSTALLED' : 'INSTALL'}</span>
+              <span className={styles.cardStatus} data-installed={mods[key] ? 'true' : 'false'}>{mods[key] ? 'REMOVE' : 'INSTALL'}</span>
             </div>
             <div className={styles.cardBlurb}>{MOD_INFO[key].blurb}</div>
           </button>

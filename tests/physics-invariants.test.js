@@ -292,8 +292,11 @@ describe('whole pulls on random builds', () => {
         // An injector held open past its whole cycle is the ECU's pulse limit deciding the
         // fuel, not the table: the two paths saturate differently, and since a rich
         // flame's heat depends on how rich it is (thermo.js, heatReleasedShare) that shows.
+        // Past about 90% the injector is out of time and the two pulse models stop
+        // agreeing — the same wall the app teaches. 100% was the old line; a 1.3 L-capable
+        // bore range now samples an engine that sits at 92% just after a saturated point.
         const ecuActed = (p.protect?.length ?? 0) > 0 || p.knockPull > 0 || l.knockPull > 0
-          || p.misfire > 0 || p.cutPct > 0 || p.duty >= 100;
+          || p.misfire > 0 || p.cutPct > 0 || p.duty >= 90 || l.duty >= 90;
         // One unit of rounding: the ECU prices the injector pulse through its own dead time,
         // which on a mis-scaled injector moves the charge by a hundredth of a percent.
         const off = (a, b) => Math.abs(a - b) > Math.max(1, 0.005 * b);

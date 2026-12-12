@@ -56,7 +56,7 @@ describe('SANDBOX with no engine yet', () => {
     expect(screen.getByTestId('engine-start')).toBeTruthy();
     fireEvent.change(form.getByPlaceholderText('Cylinder diameter'), { target: { value: '400' } });
     fireEvent.click(form.getByRole('button', { name: 'CREATE THIS ENGINE' }));
-    expect(form.getByText(/^Between 75 and 105 mm\. Outside this range/)).toBeTruthy();
+    expect(form.getByText(/^Between 73 and 105 mm\. Outside this range/)).toBeTruthy();
   });
 
   it('builds an engine from the player\'s own figures, showing its displacement first', () => {

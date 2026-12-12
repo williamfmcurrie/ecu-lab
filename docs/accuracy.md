@@ -15,7 +15,7 @@ source, and the weaker sources are marked as such.
 
 | Test | What it holds the model to |
 |---|---|
-| `tests/presets.test.js` | Each of the thirteen factory engines makes its published power (±5%) and torque (±10%), peaks where the maker says (±500 RPM), and does not knock. |
+| `tests/presets.test.js` | Each of the factory engines makes its published power (±5%) and torque (±10%), peaks where the maker says (±500 RPM), and does not knock. |
 | `tests/benchmark.test.js` | Everything else a dyno sheet or a textbook would show about those pulls — mixture, timing, fuel per horsepower, air per horsepower, exhaust temperature, cylinder pressure, load per litre, friction — sits inside the range real gasoline engines run in, and boost pays roughly what it does on a real engine. |
 | `tests/physics-invariants.test.js` | Laws checked on 1,500 random operating points and 120 random builds: energy (no cycle beats the ideal Otto cycle), units (hp = torque × RPM ÷ 5252, airflow, mixture and mean pressures agree), and every lever pulls the right way (octane, boost, intercooling, compression, MBT, retard, mixture, knock, and boost never falling as more is asked for). |
 | `tests/consistency-fuzz.test.js` | On 40 random builds, the TUNE advisor, the dyno pull log and LIVE tell the same story, and following the advice clears the knock it reports. |
@@ -49,6 +49,14 @@ against the model by `tests/accuracy-claims.test.js`; the rated figures are the 
 | GM LM7 Vortec 5300 | 295 hp / 335 lb-ft | 293 hp / 334 lb-ft | 5200 / 5000 | 0.874 | 28.2° | 0.490 | 9.5 | 760 | 57 | 10.7 |
 | GM LR4 Vortec 4800 | 285 hp / 295 lb-ft | 278 hp / 300 lb-ft | 5200 / 5500 | 0.874 | 28.8° | 0.502 | 9.3 | 765 | 55 | 10.6 |
 | Chrysler 6.4 HEMI (392) | 475 hp / 470 lb-ft | 472 hp / 460 lb-ft | 6000 / 6000 | 0.874 | 22.1° | 0.438 | 10.7 | 755 | 67 | 12.2 |
+| Honda Jazz 1.4 i-VTEC (L13Z1) | 99 hp / 94 lb-ft | 99 hp / 95 lb-ft | 6000 / 6200 | 0.874 | 21.4° | 0.445 | 10.5 | 726 | 64 | 12.1 |
+| Honda D16A9 ED9 Turbo (TD04-class) | 190 hp / 175 lb-ft | 191 hp / 175 lb-ft | 6500 / 6400 | 0.830 | 17.7° | 0.469 | 10.5 | 763 | 81 | 18.8 |
+| Honda Integra Type R DC2 (B18C) | 182 hp / 136 lb-ft | 182 hp / 138 lb-ft | 8000 / 7700 | 0.874 | 25.2° | 0.445 | 10.5 | 732 | 77 | 13.1 |
+| Honda B18C Street Turbo | 245 hp / 205 lb-ft | 245 hp / 207 lb-ft | 7800 / 7600 | 0.830 | 20.9° | 0.482 | 10.2 | 786 | 77 | 19.7 |
+| Honda H22A Euro R | 194 hp / 158 lb-ft | 194 hp / 158 lb-ft | 7400 / 7300 | 0.874 | 26.8° | 0.454 | 10.3 | 740 | 72 | 12.5 |
+| Honda H22A Street Turbo | 275 hp / 250 lb-ft | 276 hp / 255 lb-ft | 7100 / 6900 | 0.830 | 20.1° | 0.490 | 10.0 | 803 | 72 | 20.1 |
+| Honda Integra Type R DC5 (K20A, modified) | 234 hp / 159 lb-ft | 233 hp / 159 lb-ft | 8800 / 8600 | 0.874 | 27.6° | 0.450 | 10.4 | 733 | 76 | 13.5 |
+| Honda K20A Street Turbo | 291 hp / 248 lb-ft | 291 hp / 248 lb-ft | 8100 / 7900 | 0.830 | 21.5° | 0.483 | 10.2 | 795 | 78 | 21.1 |
 
 Each engine's one fitted input is its cam duration, set where peak power lands on the
 rating; torque and the peak speeds are predictions. The cams were refitted after the
@@ -176,7 +184,7 @@ Learn article 39. None of them changes the direction of any lesson.
    and it went with it. Friction before October 2026 was the rest (src/sim/friction.js).
    Generic builds: 0.56–0.71 on a 9:1 turbo build on pump fuel, the upper end without an
    intercooler.
-2. **Turbos still come in a little late.** At 1500–2000 RPM the turbo presets make 5–26%
+2. **Turbos still come in a little late.** At 1500–2000 RPM the factory turbo presets that publish a torque plateau from down low make 5–26%
    less torque than the makers' published plateaus (the B58 M0 5% at 2000, the N54 11%, the
    EA888s 21–26%); before October 2026 it was 16–54%. Two fixes closed most of it, each
    from measured data:
@@ -200,9 +208,9 @@ Learn article 39. None of them changes the direction of any lesson.
    below 2000 RPM, so it was not loosened without data that says it should be (a datalog
    of a stock B58 or EA888 with spark and knock retard would settle it). Nothing holds the
    torque flat the way a factory torque limit does. Peak torque lands within 0–5% of the
-   rating on four of the five turbo presets; the GTI peaks about 10% under it.
-3. **Exhaust temperature reads low at full throttle.** The gauge reads about 750–770 °C (NA)
-   and 755–785 °C (boosted) at peak power. Production turbo engines run up to about 950 °C
+   rating on the turbo presets other than the GTI; the GTI peaks about 10% under it.
+3. **Exhaust temperature reads low at full throttle.** The gauge reads about 720–770 °C (NA)
+   and 755–810 °C (boosted) at peak power. Production turbo engines run up to about 950 °C
    at the turbine inlet before enrichment holds them there (ASME source above). The
    exhaust-port cooling that sets it is fitted to the cruise and part-throttle bands, and
    one number cannot hit those and full throttle together; the rich-flame chemistry took
@@ -235,7 +243,7 @@ Learn article 39. None of them changes the direction of any lesson.
    intercooler barely lowers it, so the denser charge can knock slightly sooner. With any
    sensible turbine the intercooler buys margin, as it does on a real engine.
 7. **Peak cylinder pressure runs low under boost.** The turbo presets peak at 72–86 bar
-   (NA presets about 54–67) against about 100–120 bar quoted for production turbo engines
+   (NA presets about 54–78, the high-compression Hondas at the top of that) against about 100–120 bar quoted for production turbo engines
    (the weakest source here). The model's mechanical limit, `PEAK_PRESSURE_LIMIT_BAR`
    (105), is set on the model's own scale, so its warnings are consistent with each other.
 8. **Compressor heat at one efficiency.** Charge temperature uses a fixed 70% compressor

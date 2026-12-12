@@ -340,7 +340,7 @@ export function updateEngineAudio(a, frame) {
       covPersistence: drive.covPersistence,
     });
     tonePulseExhaust(a.exhaust, a.ctx, {
-      rpm, load, richness, knock: drive.knockLevel, cranking, catBack, audible,
+      rpm, load, richness, knock: drive.knockLevel, knockHz: drive.knockHz, cranking, catBack, audible,
     });
   }
   a.exhaustGain.gain.setTargetAtTime(audible ? 1 : 0, t, 0.08);

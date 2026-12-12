@@ -322,6 +322,14 @@ export const ACOUSTIC = {
   // power peak passes roughly a quarter of a megawatt out of the pipe — which is a fair
   // reminder of how much of the fuel never reaches the crank.
   EXHAUST_POWER_REF_W: 260000,
+
+  // --- Knock ---
+  // Detonation rings the bore at its first circumferential acoustic mode,
+  // f = 1.84 * c / (pi * D). c is the speed of sound in the burned gas, not in the
+  // intake air: the wave is in the chamber. A road-engine bore lands in the 5-8 kHz
+  // band people call ping.
+  KNOCK_GAS_MS: 950,
+  KNOCK_MODE: 1.84,
 };
 
 /**
@@ -806,6 +814,7 @@ export function turboAcoustics({ compressor, boostPsi, inletK }) {
  *   hard the exhaust system is being driven acoustically
  * @property {number} inductionLevel intake noise, 0..1 against a reference airflow
  * @property {number} knockLevel 0..1, how hard the engine is detonating
+ * @property {number} knockHz frequency of the bore's first knock mode, Hz
  * @property {number} retardDeg degrees the ECU pulled out of the commanded spark
  * @property {number} lambda measured lambda at the operating point, 1 when not running
  * @property {number} displacementL total displacement, litres
@@ -1147,6 +1156,17 @@ export function exhaustImpulseResponse(geometry, sampleRate, {
 }
 
 /**
+ * Frequency of the first knock mode for a bore, Hz.
+ *
+ * @param {number} boreMm
+ * @returns {number}
+ */
+export function knockFrequencyHz(boreMm) {
+  const d = Math.max(0.04, (boreMm || 86) / 1000);
+  return (ACOUSTIC.KNOCK_MODE * ACOUSTIC.KNOCK_GAS_MS) / (Math.PI * d);
+}
+
+/**
  * The engine's operating state, as the audio renderer needs it.
  *
  * The single seam between physics and presentation: `src/ui` reads these fields and
@@ -1223,6 +1243,9 @@ export function acousticDrive({
     exhaustDrive: clamp(powerW / ACOUSTIC.EXHAUST_POWER_REF_W, 0, 1),
     inductionLevel: clamp((point ? point.maf : 0) / ACOUSTIC.INDUCTION_REF_GPS, 0, 1.5),
     knockLevel: point && point.knock ? clamp(point.knockPull / COEFF.MAX_KNOCK_RETARD, 0, 1) : 0,
+    // Bore mode, so a small Honda pings higher than a big V8. Always a number: the
+    // renderer is silent until knockLevel says there is a shock to ring.
+    knockHz: knockFrequencyHz(derived.bore),
     // Reported, not derived: how a retarded burn shapes the note is a rendering decision.
     retardDeg: point ? Math.max(0, point.commandedTiming - point.timing) : 0,
     // Reported for the same reason: a rich burn is slower and softer, a lean one sharper.

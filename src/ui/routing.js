@@ -28,7 +28,7 @@ export const ROUTES = {
   // shows. It still needs to be in this table: `parseRoute` validates every tab against
   // it, and a tab absent from here is not addressable at all.
   live: ['engine'],
-  dyno: ['result', 'data', 'log', 'score', 'history'],
+  dyno: ['result', 'data', 'log', 'score', 'history', 'logs'],
   drag: ['body', 'gearing', 'tyres'],
 };
 

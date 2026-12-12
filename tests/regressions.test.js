@@ -442,7 +442,10 @@ describe('twin turbos pass twice the air', () => {
           mods: { ...S.DEFAULT_MODS, intercooler: true, exhaust: true, headers: true },
           turboOn: true, boostCurve: [0, 2, 6, 10, 10, 10, 10, 10],
           turbineIdx: 2, compressorIdx: 2, turbineCount: count,
-          injIdx: S.INJECTOR_OPTS.length - 1, ecuInjectorCc: S.INJECTOR_OPTS.at(-1).cc, octaneIdx: 3,
+          // The biggest injector, not the last catalogue entry: 410 cc is appended after
+          // 1300 cc so older indexes stay put, and it is not the largest.
+          injIdx: S.INJECTOR_OPTS.reduce((best, o, i) => (o.cc > S.INJECTOR_OPTS[best].cc ? i : best), 0),
+          ecuInjectorCc: Math.max(...S.INJECTOR_OPTS.map((o) => o.cc)), octaneIdx: 3,
           fuelSystem: { regulator: 'return', basePressureKpa: 300, pumpIdx: S.PUMP_OPTS.length - 1 },
         },
       });

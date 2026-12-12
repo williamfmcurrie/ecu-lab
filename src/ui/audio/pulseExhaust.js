@@ -472,7 +472,7 @@ export function createPulseExhaust(ctx) {
 
   return {
     out, sum, dcBlock, bus, banks, mech, space, spaceGain,
-    noiseGain, gateLfo, gateDepth,
+    noiseGain, gateLfo, gateDepth, noiseTone,
     /** @type {Record<string, any>|null} the `exhaustGeometry` the events are computed in */
     geometry: null,
     /** @type {{angleDeg: number, bank?: number}[]} */
@@ -1133,7 +1133,7 @@ function updateFlow(a, ctx, bankCount, portKpa) {
  *
  * @param {Record<string, any>} a
  * @param {AudioContext} ctx
- * @param {{rpm: number, load: number, richness: number, knock: number,
+ * @param {{rpm: number, load: number, richness: number, knock: number, knockHz?: number,
  *   cranking: boolean, catBack: boolean, audible: boolean}} frame
  */
 export function tonePulseExhaust(a, ctx, frame) {
@@ -1141,6 +1141,7 @@ export function tonePulseExhaust(a, ctx, frame) {
   const rpm = safe(frame.rpm, 0, 12000);
   const richness = safe(frame.richness, -0.4, 0.8);
   const knock = safe(frame.knock, 0, 1);
+  const knockHz = safe(frame.knockHz, 4500, 9000);
   const catBack = Boolean(frame.catBack);
   if (catBack !== a.catBack) {
     a.catBack = catBack;
@@ -1151,9 +1152,18 @@ export function tonePulseExhaust(a, ctx, frame) {
   // road engine's bore — and it rattles through the block, not down the pipe.
   // Gated at the firing rate: the gate swings the gain between nothing and twice the level,
   // so with no knock and no richness there is nothing at all.
-  const rattle = frame.audible && !frame.cranking ? Math.max(0, richness) * 0.02 + knock * 0.08 : 0;
-  a.noiseGain.gain.setTargetAtTime(rattle, t, 0.05);
-  a.gateDepth.gain.setTargetAtTime(rattle, t, 0.05);
+  // A real ping is a narrow ring at the bore's acoustic mode, not broadband hiss.
+  // The richness path keeps the wide 5.5 kHz filter; knock tightens it and aims it.
+  if (knock > 0.02) {
+    a.noiseTone.frequency.setTargetAtTime(knockHz, t, 0.02);
+    a.noiseTone.Q.setTargetAtTime(8, t, 0.02);
+  } else {
+    a.noiseTone.frequency.setTargetAtTime(5500, t, 0.08);
+    a.noiseTone.Q.setTargetAtTime(1.2, t, 0.08);
+  }
+  const rattle = frame.audible && !frame.cranking ? Math.max(0, richness) * 0.02 + knock * 0.45 : 0;
+  a.noiseGain.gain.setTargetAtTime(rattle, t, 0.03);
+  a.gateDepth.gain.setTargetAtTime(rattle, t, 0.03);
 }
 
 /**

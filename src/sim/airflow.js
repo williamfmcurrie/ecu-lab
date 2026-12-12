@@ -100,7 +100,41 @@ export function partLoadVeFactor(mapKpa, compression) {
  * @param {object} [hw] as for computeHardwareVE
  * @returns {(rpm: number, mapKpa: number) => number} VE, percent
  */
+/**
+ * Share of the high VTEC lobe in use at `rpm`, 0 below the handover and 1 above it.
+ *
+ * Smooth rather than a step: the pin locks over {@link COEFF.VTEC_SWITCH_HALF_RPM} each
+ * side of the crossover, and a step would put a hole in the torque curve no engine has.
+ * An engine with no `vtec` block never calls this.
+ *
+ * @param {number} rpm
+ * @param {number} crossoverRpm
+ * @returns {number} 0..1
+ */
+export function vtecHighShare(rpm, crossoverRpm) {
+  const half = COEFF.VTEC_SWITCH_HALF_RPM;
+  const t = clamp((rpm - (crossoverRpm - half)) / (2 * half), 0, 1);
+  return t * t * (3 - 2 * t);
+}
+
 export function hardwareVeAt(cfg, mods, hw = {}) {
+  // VTEC is two grinds and a pin, not a longer cam everywhere. Below the crossover the
+  // rocker rides the low lobe (`camDuration`); above it, the high lobe. Each lobe is the
+  // ordinary breathing model — duration, IVC, overlap — and the pin only chooses which
+  // curve the cylinder is on. Absent `vtec`, this branch is never taken.
+  if (cfg.vtec?.highCamDuration && !hw.vtecResolved) {
+    const low = hardwareVeAt({ ...cfg, vtec: undefined }, mods, { ...hw, vtecResolved: true });
+    const high = hardwareVeAt(
+      { ...cfg, camDuration: cfg.vtec.highCamDuration, vtec: undefined },
+      mods,
+      { ...hw, vtecResolved: true },
+    );
+    const cross = cfg.vtec.crossoverRpm;
+    return (rpm, mapKpa) => {
+      const s = vtecHighShare(rpm, cross);
+      return Number((low(rpm, mapKpa) * (1 - s) + high(rpm, mapKpa) * s).toFixed(1));
+    };
+  }
   const {
     turboOn = false, turbine = null, exhaustDia = null, fuel = null, peakBoostPsi = 0, supercharged = false,
     intakeCamAdvanceDeg = 0, exhaustCamRetardDeg = 0,

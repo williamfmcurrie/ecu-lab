@@ -57,7 +57,7 @@ export function StoreProvider({ children, init, blank = false }) {
  * components away when something destructures a slice off `undefined`.
  * @returns {StoreContextValue}
  */
-function useStore() {
+export function useStore() {
   const ctx = useContext(StoreContext);
   if (ctx === null) {
     throw new Error(

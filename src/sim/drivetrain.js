@@ -104,6 +104,39 @@ export const CAR_BODIES = [
     wheelbaseM: 3.55, rearFrac: 0.38,
     note: 'Heaviest and least aerodynamic, with little static weight over the rear axle.',
   },
+  // Honda bodies. Mass is kerb plus about 75 kg for a driver, the same allowance the
+  // sports coupe carries over a 350Z. Cd, area and the weight split are the published
+  // shape of each car, not a handicap.
+  {
+    label: 'Honda Jazz', body: 'jazz',
+    massKg: 1150, cd: 0.33, frontalAreaM2: 2.15, cgHeightM: 0.55,
+    wheelbaseM: 2.50, rearFrac: 0.40,
+    note: 'GE hatch. 1,075 kg kerb; 1,150 kg with a driver. Tall, nose-heavy, front-drive.',
+  },
+  {
+    label: 'Honda CRX', body: 'crx',
+    massKg: 1015, cd: 0.32, frontalAreaM2: 1.74, cgHeightM: 0.46,
+    wheelbaseM: 2.30, rearFrac: 0.42,
+    note: 'ED Civic coupe. About 940 kg kerb; 1,015 kg with a driver. Small and low.',
+  },
+  {
+    label: 'Honda Integra DC2', body: 'dc2',
+    massKg: 1170, cd: 0.32, frontalAreaM2: 1.85, cgHeightM: 0.48,
+    wheelbaseM: 2.57, rearFrac: 0.42,
+    note: 'DC2 coupe. About 1,095 kg kerb; 1,170 kg with a driver.',
+  },
+  {
+    label: 'Honda Prelude', body: 'prelude',
+    massKg: 1385, cd: 0.33, frontalAreaM2: 1.95, cgHeightM: 0.50,
+    wheelbaseM: 2.58, rearFrac: 0.42,
+    note: 'Fifth-generation coupe. About 1,310 kg kerb; 1,385 kg with a driver.',
+  },
+  {
+    label: 'Honda Integra DC5', body: 'dc5',
+    massKg: 1255, cd: 0.32, frontalAreaM2: 1.94, cgHeightM: 0.48,
+    wheelbaseM: 2.57, rearFrac: 0.43,
+    note: 'DC5 coupe. About 1,180 kg kerb; 1,255 kg with a driver. Helical LSD in the real car; the strip model already uses the whole axle.',
+  },
 ];
 
 /**
@@ -122,6 +155,11 @@ export const CAR_BODIES = [
 export const DRIVETRAIN_OPTS = [
   { label: 'RWD', drive: 'rwd', transferGain: 1.0, note: 'Rear drive — launches on weight transfer' },
   { label: 'AWD', drive: 'awd', driveFrac: 1.00, transferGain: 0.0, note: 'All four wheels driven' },
+  // Front drive sees the same rearward transfer as a loss: the driven axle is the one
+  // the acceleration unloads. `axle: 'front'` takes the static share off the nose
+  // (1 − rearFrac) instead of the body's rear fraction. transferGain −1 subtracts that
+  // transfer from the driven tyres rather than adding it.
+  { label: 'FWD', drive: 'fwd', axle: 'front', transferGain: -1, note: 'Front drive — acceleration unloads the driven axle' },
 ];
 
 /**
@@ -147,6 +185,19 @@ export const GEARBOX_OPTS = [
     note: 'Faster shifts, and the converter multiplies torque off the line',
   },
 ];
+
+/**
+ * A catalogue car: one body from {@link CAR_BODIES}, plus the gearing it is actually
+ * driven with. Mass and aero come from the body so the strip screen and the physics
+ * name the same car.
+ *
+ * @param {number} bodyIdx
+ * @param {Partial<DragCar>} spec gearing, tyres, drive
+ * @returns {DragCar}
+ */
+export function carFromBody(bodyIdx, spec) {
+  return { ...DEFAULT_CAR, bodyIdx, ...CAR_BODIES[bodyIdx], ...spec };
+}
 
 /**
  * The starting car — sized like a rear-drive sports coupe, driver included.
@@ -378,8 +429,8 @@ export function simulateDragRun({
     // weight distribution. Evaluated on the previous step's acceleration, which is
     // the standard explicit treatment of a term that depends on its own result.
     const transfer = drive.transferGain * (car.massKg * aPrev * car.cgHeightM) / car.wheelbaseM;
-    const driveFrac = drive.driveFrac ?? car.rearFrac;
-    const normalN = Math.max(0, car.massKg * G * driveFrac + transfer);
+    const staticFrac = drive.driveFrac ?? (drive.axle === 'front' ? 1 - car.rearFrac : car.rearFrac);
+    const normalN = Math.max(0, car.massKg * G * staticFrac + transfer);
     const gripLimitN = grip.mu * normalN;
 
     // --- What the engine is asking for --------------------------------------

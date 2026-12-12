@@ -88,6 +88,8 @@ import { EcuSection } from './components/ecu/EcuSection.jsx';
 import { MapSlots } from './components/ecu/MapSlots.jsx';
 import { SparkScreen } from './screens/tune/SparkScreen.jsx';
 import { DataScreen } from './screens/dyno/DataScreen.jsx';
+import { LogCompareScreen } from './screens/dyno/LogCompareScreen.jsx';
+import { TuneFileBar } from './components/TuneFileBar.jsx';
 import { HistoryScreen } from './screens/dyno/HistoryScreen.jsx';
 import { LogScreen } from './screens/dyno/LogScreen.jsx';
 import { EngineStart } from './screens/build/EngineStart.jsx';
@@ -1581,6 +1583,7 @@ export function EcuLabApp() {
           // touch the hand-maintained breakpoint list in tokens.css.
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: '14px 16px 0' }}>
             <MapSlots />
+            <TuneFileBar />
             {/* Grouped rows, each named for what its pages are: the base tables and the
                 parts they are scaled for, the ECU's control strategies, and a power
                 adder's own controller. Five to a row at 60px basis so each row stays one
@@ -1727,7 +1730,7 @@ export function EcuLabApp() {
                 The label names the PHASE, because the pull is now a sequence rather
                 than a single sweep and the button is the only thing on screen that
                 says which part of it you are listening to. */}
-            <div style={{ marginBottom: 16 }}>
+            <div style={{ marginBottom: 16, display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
               <Button size="lg" onClick={doRun} disabled={running}>
                 <Play size={16} aria-hidden="true" />
                 {!running ? (roadTest ? 'RUN A ROAD TEST' : 'RUN DYNO PULL')
@@ -1736,6 +1739,9 @@ export function EcuLabApp() {
                       : dynoPhase === 'spooldown' ? 'COMING BACK DOWN…'
                         : 'SETTLING…'}
               </Button>
+              {!running && (
+                <Button size="sm" variant="ghost" onClick={() => goSection('dyno', 'logs')}>REAL LOG</Button>
+              )}
             </div>
 
             {result && (
@@ -1775,9 +1781,9 @@ export function EcuLabApp() {
                 the switcher below shows ONLY the history entry, since the other four
                 lead to sections that render nothing without one. aria-current is "true",
                 not "page", for the same reason as TUNE's switcher. */}
-            {!running && (result || runs.length > 0) && (
-              <nav aria-label="DYNO pages" style={{ display: 'flex', gap: 6, marginBottom: 14 }}>
-                {[['result', 'CURVES'], ['log', 'PULL LOG'], ['data', 'DATALOG'], ['score', 'SCORE'], ['history', 'HISTORY']]
+            {!running && (result || runs.length > 0 || dynoView === 'logs') && (
+              <nav aria-label="DYNO pages" style={{ display: 'flex', gap: 6, marginBottom: 14, flexWrap: 'wrap' }}>
+                {[['result', 'CURVES'], ['log', 'PULL LOG'], ['data', 'DATALOG'], ['score', 'SCORE'], ['history', 'HISTORY'], ['logs', 'LOGS']]
                   .filter(([id]) => sectionAvailable(`dyno/${id}`, sectionFlags))
                   .map(([id, label]) => {
                   const on = dynoView === id;
@@ -1841,6 +1847,9 @@ export function EcuLabApp() {
               </>
             )}
 
+            {!running && dynoView === 'logs' && (
+              <LogCompareScreen />
+            )}
             {!running && dynoView === 'history' && (
               <HistoryScreen />
             )}
