@@ -9,7 +9,8 @@
 
 import React from 'react';
 
-import { VVT_OPTS } from '../../../sim/index.js';
+import { VVT_OPTS, presetById } from '../../../sim/index.js';
+import { camWords, fixedCamNote, hondaValveTrain } from '../../camCopy.js';
 import { EcuSection } from '../../components/ecu/EcuSection.jsx';
 import { Note } from '../../primitives/Note.jsx';
 import { StatTile } from '../../primitives/StatTile.jsx';
@@ -33,6 +34,9 @@ export function EcuControlScreen({ section, title, icon, liveVars }) {
   const e = live?.ecu;
   const row = e?.log?.[e.log.length - 1];
   const running = !!(live?.running && row);
+  const preset = build.presetId ? presetById(build.presetId) : null;
+  const words = camWords(preset);
+  const train = hondaValveTrain(preset);
   const vvt = VVT_OPTS.find((o) => o.id === (build.engineConfig?.vvt ?? 'none')) ?? VVT_OPTS[0];
 
   const tiles = {
@@ -41,8 +45,8 @@ export function EcuControlScreen({ section, title, icon, liveVars }) {
       ['Wastegate', row.wgDuty.toFixed(0), '%'],
     ] : null,
     vvt: running && vvt.intake ? [
-      ['Intake cam', row.camIn.toFixed(1), '°'], ['Target', row.camInTarget.toFixed(1), '°'],
-      ['Exhaust cam', row.camEx.toFixed(1), '°'],
+      [words.intakeLive, row.camIn.toFixed(1), '°'], [words.targetLive, row.camInTarget.toFixed(1), '°'],
+      ...(vvt.exhaust ? [[words.exhaustLive, row.camEx.toFixed(1), '°']] : []),
     ] : null,
     idle: running ? [
       ['Engine', String(row.rpm), 'rpm'], ['Target', String(row.idleTarget), 'rpm'],
@@ -78,8 +82,11 @@ export function EcuControlScreen({ section, title, icon, liveVars }) {
       {section === 'nitrous' && !build.nitrous && (
         <div className={styles.note}><Note>No nitrous kit fitted — these settings take effect once one is, on BUILD → INDUCTION.</Note></div>
       )}
+      {section === 'vvt' && train && vvt.intake && (
+        <div className={styles.note}><Note><b>{train.label}.</b> {train.detail}</Note></div>
+      )}
       {section === 'vvt' && !vvt.intake && (
-        <div className={styles.note}><Note>This engine has fixed cams. Fit cam phasers on BUILD → ENGINE and the targets below start moving the valve events.</Note></div>
+        <div className={styles.note}><Note>{fixedCamNote(preset)}</Note></div>
       )}
       <EcuSection section={section} title={title} icon={icon} liveVars={liveVars} />
     </div>

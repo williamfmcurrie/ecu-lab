@@ -53,7 +53,7 @@ export const SECTION_LABELS = {
   'tune/injectors': { label: 'Injectors', keywords: ['duty', 'scaling'] },
   'tune/sensors': { label: 'Sensors', keywords: ['maf'] },
   'tune/boost': { label: 'Boost Control', keywords: ['wastegate', 'turbo', 'overboost'] },
-  'tune/vvt': { label: 'Variable Cam Timing', keywords: ['vvt', 'vanos', 'cam', 'phaser'] },
+  'tune/vvt': { label: 'Variable Cam Timing', keywords: ['vvt', 'vtc', 'vanos', 'cam', 'phaser'] },
   'tune/idle': { label: 'Idle Control', keywords: ['stall', 'hunt', 'rpm'] },
   'tune/protect': { label: 'Engine Protection', keywords: ['rev limiter', 'limp', 'safety'] },
   'tune/torque': { label: 'Torque Management', keywords: ['traction', 'launch', 'limiter'] },

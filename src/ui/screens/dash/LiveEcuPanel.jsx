@@ -10,7 +10,8 @@ import { Cpu } from 'lucide-react';
 import React from 'react';
 import { Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 
-import { FAULTABLE_SENSORS, LOG_CHANNELS, ecuHardwareOf } from '../../../sim/index.js';
+import { FAULTABLE_SENSORS, LOG_CHANNELS, ecuHardwareOf, presetById } from '../../../sim/index.js';
+import { channelLabel } from '../../camCopy.js';
 import { CorrectionStack } from '../../components/ecu/CorrectionStack.jsx';
 import { MapSlots } from '../../components/ecu/MapSlots.jsx';
 import { ExpandableInfo } from '../../components/ExpandableInfo.jsx';
@@ -34,6 +35,7 @@ const WINDOW_S = 20;
 export function LiveEcuPanel() {
   const [session, dispatch] = useSession();
   const [build] = useBuild();
+  const preset = build.presetId ? presetById(build.presetId) : null;
   const kit = build.nitrous;
   const blowerFitted = !build.turboOn && !!build.blowerId;
   const portKitFitted = !!ecuHardwareOf(build).portKit;
@@ -61,7 +63,7 @@ export function LiveEcuPanel() {
     const cols = LOG_CHANNELS.map((c) => c.id);
     const text = [cols.map((id) => {
       const c = LOG_CHANNELS.find((x) => x.id === id);
-      return `${c.label} (${c.unit})`;
+      return `${channelLabel(c, preset)} (${c.unit})`;
     }).join(','), ...src.map((r) => cols.map((id) => r[id] ?? '').join(','))].join('\n');
     const url = URL.createObjectURL(new Blob([text], { type: 'text/csv' }));
     const a = document.createElement('a');
@@ -121,14 +123,14 @@ export function LiveEcuPanel() {
       </div>
       <div className={styles.channels} role="group" aria-label="Logged channels shown">
         {LOG_CHANNELS.filter((c) => c.id !== 't' && (kit || !['nitrous', 'bottle'].includes(c.id)) && (blowerFitted || c.id !== 'blowerRpm') && (portKitFitted || !['portPw', 'portDuty'].includes(c.id))).map((c) => (
-          <button key={c.id} type="button" className={styles.channel} aria-pressed={channels.includes(c.id)} onClick={() => toggleChannel(c.id)}>{c.label}</button>
+          <button key={c.id} type="button" className={styles.channel} aria-pressed={channels.includes(c.id)} onClick={() => toggleChannel(c.id)}>{channelLabel(c, preset)}</button>
         ))}
       </div>
       {shown.length > 2 ? channels.map((id, i) => {
         const c = LOG_CHANNELS.find((x) => x.id === id);
         return (
           <div key={id} className={styles.chart}>
-            <div className={styles.chartLabel} style={{ color: SERIES[i] }}>{c.label} <span className={styles.chartUnit}>{c.unit}</span> <span className={styles.chartNow}>{shown[shown.length - 1][id]}</span></div>
+            <div className={styles.chartLabel} style={{ color: SERIES[i] }}>{channelLabel(c, preset)} <span className={styles.chartUnit}>{c.unit}</span> <span className={styles.chartNow}>{shown[shown.length - 1][id]}</span></div>
             <ResponsiveContainer width="100%" height={64}>
               <LineChart data={shown} margin={{ top: 2, right: 6, bottom: 0, left: 0 }}>
                 <XAxis dataKey="t" type="number" domain={['dataMin', 'dataMax']} hide />

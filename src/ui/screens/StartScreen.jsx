@@ -2,6 +2,7 @@
 
 import React from 'react';
 
+import { hondaValveTrain } from '../camCopy.js';
 import { HondaToolRail } from '../components/HondaToolRail.jsx';
 import {
   HONDA_FEATURED_ID, PHYSICS_CREDIT, hondaCards, otherEngines,
@@ -62,6 +63,7 @@ export function StartScreen({ onCareer, onStart, onTutorial, onLaunch = () => {}
               const featured = card.id === HONDA_FEATURED_ID;
               const hp = card.preset.factory.crankHp;
               const litres = card.preset.factory.displacementL.toFixed(1);
+              const train = hondaValveTrain(card.preset);
               return (
                 <button
                   key={card.id}
@@ -76,6 +78,7 @@ export function StartScreen({ onCareer, onStart, onTutorial, onLaunch = () => {}
                   <span className={styles.spec}>
                     {litres} L · {hp} hp{card.preset.induction.turboOn ? ' · turbo' : ''}
                   </span>
+                  {train && <span className={styles.train}>{train.label}</span>}
                 </button>
               );
             })}

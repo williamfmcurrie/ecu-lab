@@ -14,8 +14,9 @@ import { AlertTriangle, ChevronDown, RotateCcw } from 'lucide-react';
 import React from 'react';
 
 import {
-  ECU_META, defaultEcuCalibration, deriveEngine, ecuHardwareOf, getCal, setCal, setupMismatches,
+  ECU_META, defaultEcuCalibration, deriveEngine, ecuHardwareOf, getCal, presetById, setCal, setupMismatches,
 } from '../../../sim/index.js';
+import { pageGuideFor, presentField } from '../../camCopy.js';
 import { Eyebrow } from '../../primitives/Eyebrow.jsx';
 import { Seg } from '../../primitives/Seg.jsx';
 import { Toggle } from '../../primitives/Toggle.jsx';
@@ -31,7 +32,7 @@ import { PAGE_GUIDES, tipFor } from './guides.js';
 const AXIS_VAR = {
   RPM: 'rpm', 'MAP kPa': 'map', 'Coolant °C': 'ect', 'IAT °C': 'iat', 'Battery V': 'volts',
   'Baro kPa': 'baro', 'Throttle %': 'tps', 'Pedal %': 'pedal', 'Airflow g/s': 'maf',
-  'Throttle rate %/s': 'tpsRate', 'Target psi': 'boostTarget', 'Intake cam °': 'camIn', Gear: 'gear',
+  'Throttle rate %/s': 'tpsRate', 'Target psi': 'boostTarget', 'Intake cam °': 'camIn', 'VTC °': 'camIn', Gear: 'gear',
 };
 
 /**
@@ -50,6 +51,7 @@ export function EcuSection({ section, title, icon, intro, liveVars = null, embed
   const [tune, dispatch] = useTune();
   const [build] = useBuild();
   const cal = tune.ecu;
+  const preset = build.presetId ? presetById(build.presetId) : null;
   const [showPro, setShowPro] = React.useState(false);
   const def = React.useMemo(
     () => defaultEcuCalibration({ derived: deriveEngine(build.engineConfig), gate: ecuHardwareOf(build).gate }),
@@ -69,8 +71,10 @@ export function EcuSection({ section, title, icon, intro, liveVars = null, embed
   }
   // A write that changes nothing (a stepper at its limit, the segment already chosen) is
   // not an edit: it would record an empty undo step and disown the preset.
-  const set = (path, value) => {
-    if (JSON.stringify(value) !== JSON.stringify(getCal(cal, path))) dispatch({ type: ACTIONS.SET_ECU, path, value });
+  const set = (path, value, displayLabel) => {
+    if (JSON.stringify(value) !== JSON.stringify(getCal(cal, path))) {
+      dispatch({ type: ACTIONS.SET_ECU, path, value, displayLabel });
+    }
   };
   const resetSection = () => {
     let next = cal;
@@ -82,7 +86,7 @@ export function EcuSection({ section, title, icon, intro, liveVars = null, embed
   const changedCount = ECU_META.filter((m) => m.section === section && fitted(m)
     && isChanged(m, getCal(cal, m.path), getCal(def, m.path))).length;
   const sectionModified = changedCount > 0;
-  const guide = PAGE_GUIDES[section];
+  const guide = pageGuideFor(section, preset, PAGE_GUIDES);
   const mismatches = setupMismatches(hwNow, cal).filter((m) => m.section === section);
 
   return (
@@ -116,10 +120,13 @@ export function EcuSection({ section, title, icon, intro, liveVars = null, embed
       {groups.map((g) => (
         <div key={g.name} className={styles.group}>
           <div className={styles.groupName}>{g.name}</div>
-          {g.fields.map((m) => (
-            <Field key={m.path} meta={m} value={getCal(cal, m.path)} def={getCal(def, m.path)}
-              onChange={(v) => set(m.path, v)} liveVars={liveVars} />
-          ))}
+          {g.fields.map((m) => {
+            const shown = presentField(m, preset);
+            return (
+              <Field key={m.path} meta={shown} value={getCal(cal, m.path)} def={getCal(def, m.path)}
+                onChange={(v) => set(m.path, v, shown.label)} liveVars={liveVars} />
+            );
+          })}
         </div>
       ))}
 
@@ -183,11 +190,11 @@ function PageGuide({ guide, changedCount }) {
 
 /**
  * A setting's short tip, with its full explanation behind "Why?".
- * @param {{meta: import('../../../sim/ecu/calibration.js').EcuFieldMeta}} props
+ * @param {{meta: import('../../../sim/ecu/calibration.js').EcuFieldMeta & {tip?: string}}} props
  */
 function Help({ meta }) {
   const [open, setOpen] = React.useState(false);
-  const tip = tipFor(meta);
+  const tip = meta.tip || tipFor(meta);
   // "Why?" only when the full explanation says something the tip does not — a near
   // restatement behind a link is a click that teaches nothing.
   const more = meta.help !== tip && meta.help.length > tip.length + 40;

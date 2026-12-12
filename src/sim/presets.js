@@ -739,7 +739,7 @@ export const ENGINE_PRESETS = [
     name: 'Honda D16A9 ED9 Turbo (TD04-class)',
     manufacturer: 'Honda',
     years: '1988-1991',
-    blurb: 'CRX 1.6i-16 (D16A9) on its own 9.5:1 bottom end, with a turbo sized like a Mitsubishi TD04 — the catalogue\'s Small compressor (12 psi island, choke about 0.19 kg/s) on a Medium turbine housing. A Small housing gives this boost away to backpressure; a TD09 frame is a diesel turbo and is not what is fitted. About 10 psi, on by 4500 rpm, UK 99 RON. The log will say the naturally aspirated bottom end is working hard. That is the bottom end, not a fault in the tune.',
+    blurb: 'CRX 1.6i-16 (D16A9), DOHC 16v and non-VTEC — no VTEC and no VTC — on its own 9.5:1 bottom end, with a turbo sized like a Mitsubishi TD04 — the catalogue\'s Small compressor (12 psi island, choke about 0.19 kg/s) on a Medium turbine housing. A Small housing gives this boost away to backpressure; a TD09 frame is a diesel turbo and is not what is fitted. About 10 psi, on by 4500 rpm, UK 99 RON. The log will say the naturally aspirated bottom end is working hard. That is the bottom end, not a fault in the tune.',
     factory: {
       crankHp: 190, crankHpRpm: 6500,
       crankTq: 175, crankTqRpm: 4500,
@@ -808,7 +808,7 @@ export const ENGINE_PRESETS = [
     name: 'Honda B18C Street Turbo',
     manufacturer: 'Honda',
     years: '1995-2001',
-    blurb: 'A DC2-shaped B18C built for the street, not left at 11.1:1. 9.5:1 is the compression a gasket and pistons actually give a pumped 1.8, on the Small compressor and Medium turbine used for the ED9 (TD04-class, about 10 psi, spooled by 4500). VTEC still switches. UK 99 RON. The naturally aspirated-pattern bottom end will say so in the log once cylinder pressure climbs.',
+    blurb: 'A DC2-shaped B18C built for the street, not left at 11.1:1. 9.5:1 is the compression a gasket and pistons actually give a pumped 1.8, on the Small compressor and Medium turbine used for the ED9 (TD04-class, about 10 psi, spooled by 4500). DOHC VTEC still switches lobes. There is no VTC. UK 99 RON. The naturally aspirated-pattern bottom end will say so in the log once cylinder pressure climbs.',
     factory: {
       crankHp: 245, crankHpRpm: 7800,
       crankTq: 205, crankTqRpm: 4600,
@@ -874,7 +874,7 @@ export const ENGINE_PRESETS = [
     name: 'Honda H22A Street Turbo',
     manufacturer: 'Honda',
     years: '1998-2002',
-    blurb: 'Euro-R-shaped H22A on a forged street bottom end: 9.0:1, so it can hold moderate boost on UK 99 RON instead of knocking the 11:1 pistons. Medium compressor and Medium turbine — a step larger than the TD04-class D16 turbo — targeted at 12 psi once it is spooled. VTEC still hands over to the high lobe.',
+    blurb: 'Euro-R-shaped H22A on a forged street bottom end: 9.0:1, so it can hold moderate boost on UK 99 RON instead of knocking the 11:1 pistons. Medium compressor and Medium turbine — a step larger than the TD04-class D16 turbo — targeted at 12 psi once it is spooled. DOHC VTEC still hands over to the high lobe. There is no VTC.',
     factory: {
       crankHp: 275, crankHpRpm: 7100,
       crankTq: 250, crankTqRpm: 4700,
@@ -943,7 +943,7 @@ export const ENGINE_PRESETS = [
     name: 'Honda K20A Street Turbo',
     manufacturer: 'Honda',
     years: '2001-2006',
-    blurb: 'K20A in a DC5 shell, built to be boosted: 9.8:1 instead of the Type R\'s 11.5:1, Medium compressor and Medium turbine, about 12 psi once it is on the wastegate. i-VTEC and VTC stay. A bigger turbo than the D16\'s TD04-class unit, because 2 litres at this boost asks for more air than that small island holds without falling off. UK 99 RON.',
+    blurb: 'K20A in a DC5 shell, built to be boosted: 9.8:1 instead of the Type R\'s 11.5:1, Medium compressor and Medium turbine, about 12 psi once it is on the wastegate. i-VTEC (VTEC + VTC) stays. A bigger turbo than the D16\'s TD04-class unit, because 2 litres at this boost asks for more air than that small island holds without falling off. UK 99 RON.',
     factory: {
       crankHp: 291, crankHpRpm: 8100,
       crankTq: 248, crankTqRpm: 4600,

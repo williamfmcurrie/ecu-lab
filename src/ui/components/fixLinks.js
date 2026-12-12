@@ -29,6 +29,7 @@ const SCREENS = [
   { re: /\bTUNE (?:→|›|>) INJECTORS\b/, tab: 'tune', section: 'injectors', label: 'TUNE › INJECTORS' },
   { re: /\bTUNE (?:→|›|>) SENSORS\b/, tab: 'tune', section: 'sensors', label: 'TUNE › SENSORS' },
   { re: /\bTUNE (?:→|›|>) BOOST\b/, tab: 'tune', section: 'boost', label: 'TUNE › BOOST' },
+  { re: /\bTUNE (?:→|›|>) VTC\b/, tab: 'tune', section: 'vvt', label: 'TUNE › VTC' },
   { re: /\bTUNE (?:→|›|>) VVT\b/, tab: 'tune', section: 'vvt', label: 'TUNE › VVT' },
   { re: /\bTUNE (?:→|›|>) IDLE\b/, tab: 'tune', section: 'idle', label: 'TUNE › IDLE' },
   { re: /\bTUNE (?:→|›|>) PROTECT\b/, tab: 'tune', section: 'protect', label: 'TUNE › PROTECT' },

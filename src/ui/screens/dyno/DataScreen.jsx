@@ -13,6 +13,7 @@ import React from 'react';
 import { Grid3x3, Info } from 'lucide-react';
 
 import { clamp, layoutById, presetById, SWEEP_STEP_RPM, veCorrections, veSamplesFromPull } from '../../../sim/index.js';
+import { camWords } from '../../camCopy.js';
 import { ExpandableInfo } from '../../components/ExpandableInfo.jsx';
 import { downloadCsv, dynoSheetFilename, sweepToCsv } from '../../components/dynoCsv.js';
 import { eventBands } from '../../components/eventBands.js';
@@ -263,7 +264,17 @@ export function DataScreen() {
               {shown.blowerHp != null && <StatTile label="BLOWER DRIVE" value={shown.blowerHp} unit="hp" />}
               {shown.nitrousLbMin > 0 && <StatTile label="NITROUS" value={shown.nitrousLbMin} unit="lb/min" />}
               {shown.nitrousLbMin > 0 && <StatTile label="BOTTLE" value={shown.bottlePsi} unit="psi" tone={shown.bottlePsi < 850 ? 'warn' : 'neutral'} />}
-              {(shown.camIn > 0 || shown.camEx > 0) && <StatTile label="CAMS IN / EX" value={`${shown.camIn} / ${shown.camEx}`} unit="°" />}
+              {(shown.camIn > 0 || shown.camEx > 0) && (() => {
+                const words = camWords(build.presetId ? presetById(build.presetId) : null);
+                const both = shown.camEx > 0;
+                return (
+                  <StatTile
+                    label={words.honda ? (both ? words.gaugeBoth : words.gauge) : 'CAMS IN / EX'}
+                    value={words.honda && !both ? String(shown.camIn) : `${shown.camIn} / ${shown.camEx}`}
+                    unit="°"
+                  />
+                );
+              })()}
               <StatTile label="PROTECTIONS" value={shown.protect?.length ? shown.protect.join(', ') : 'none'} tone={shown.protect?.length ? 'warn' : 'ok'} />
             </div>
             <CorrectionStack breakdown={shown.breakdown} result={{ timing: shown.timing, lambda: shown.lambda }} />

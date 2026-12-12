@@ -67,6 +67,7 @@ import { Toggle } from './primitives/Toggle.jsx';
 import { DialMark } from './components/DialMark.jsx';
 import { eventBands } from './components/eventBands.js';
 import { tuneAttention } from './components/fixLinks.js';
+import { camWords } from './camCopy.js';
 import { isApplePlatform, pageCommands, sectionAvailable } from './commands.js';
 import { CommandPalette } from './components/CommandPalette.jsx';
 import { EngineScreen } from './screens/build/EngineScreen.jsx';
@@ -1297,7 +1298,7 @@ export function EcuLabApp() {
     { id: 'injectors', label: 'INJECTORS', icon: Fuel, row: 0 },
     { id: 'sensors', label: 'SENSORS', icon: Activity, row: 0 },
     { id: 'boost', label: 'BOOST', icon: Gauge, row: 1 },
-    { id: 'vvt', label: 'VVT', icon: RotateCw, row: 1 },
+    { id: 'vvt', label: camWords(activePreset).tab, icon: RotateCw, row: 1 },
     { id: 'idle', label: 'IDLE', icon: Timer, row: 1 },
     { id: 'protect', label: 'PROTECT', icon: ShieldAlert, row: 1 },
     { id: 'torque', label: 'TORQUE', icon: Crosshair, row: 1 },
@@ -1392,7 +1393,12 @@ export function EcuLabApp() {
       goSection(t, sec);
       setSelection(null);
     };
-    paletteCommands.push(...pageCommands(sectionFlags, go));
+    const cam = camWords(activePreset);
+    paletteCommands.push(...pageCommands(sectionFlags, go).map((c) => (
+      c.id === 'page:tune/vvt'
+        ? { ...c, label: cam.command, keywords: [...c.keywords, 'vtc', 'vvt'] }
+        : c
+    )));
   }
 
   // The garage loads a catalogue engine and opens the screen that tool lives on.
@@ -1705,7 +1711,7 @@ export function EcuLabApp() {
 
         {tunePage && ['boost', 'vvt', 'idle', 'protect', 'torque', 'nitrous'].includes(tuneView) && (() => {
           const v = TUNE_VIEWS.find((x) => x.id === tuneView);
-          const titles = { boost: 'Boost control', vvt: 'Variable cam timing', idle: 'Idle control', protect: 'Engine protection', torque: 'Torque management', nitrous: 'Nitrous control' };
+          const titles = { boost: 'Boost control', vvt: camWords(activePreset).title, idle: 'Idle control', protect: 'Engine protection', torque: 'Torque management', nitrous: 'Nitrous control' };
           return <EcuControlScreen section={/** @type {any} */ (tuneView)} title={titles[tuneView]} icon={v.icon} liveVars={liveVars} />;
         })()}
 
