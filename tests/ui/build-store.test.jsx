@@ -23,7 +23,7 @@ import React from 'react';
 import { afterAll, afterEach, describe, expect, it } from 'vitest';
 
 import {
-  DEFAULT_ENGINE_CONFIG, DEFAULT_MODS, ENGINE_PRESETS, OCTANE_OPTS, TURBINE_OPTS,
+  BOOST_TARGET_MAX_PSI, DEFAULT_ENGINE_CONFIG, DEFAULT_MODS, ENGINE_PRESETS, OCTANE_OPTS, TURBINE_OPTS,
   applyPreset, computeHardwareVE, turbineWithCount,
 } from '../../src/sim/index.js';
 import { RPM } from '../../src/sim/tables.js';
@@ -494,10 +494,10 @@ describe('the injector-duty preview call site', () => {
     fireEvent.click(columns[RPM.indexOf(6500)]);
     // Every collapsed BuildSection stays mounted (its content is hidden with
     // max-height, not unmounted — see BuildSection in EcuLab.jsx), so the Engine
-    // Architecture section's five sliders are still in the DOM here alongside the
-    // boost slider. max=25 is unique to the boost-curve range input.
-    const slider = screen.getAllByRole('slider').find((s) => s.getAttribute('max') === '25');
-    fireEvent.change(slider, { target: { value: '25' } });
+    // Architecture section's sliders are still in the DOM here alongside the
+    // boost slider. The boost target is the one labelled for it.
+    const slider = screen.getByRole('slider', { name: 'Boost target' });
+    fireEvent.change(slider, { target: { value: String(BOOST_TARGET_MAX_PSI) } });
 
     // The true VE the boosted hardware breathes is not what the ECU's calibration
     // table believes until the player accepts it — RESET ALL TO STOCK rebuilds the VE

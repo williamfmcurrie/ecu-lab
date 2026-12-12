@@ -9,6 +9,19 @@
 export const RPM = [800, 1500, 2500, 3500, 4500, 5500, 6500, 7500];
 
 /**
+ * Most boost the player can ask the wastegate for, psi.
+ *
+ * A target, not a promise and not a safety cut. The turbo, the fuel system and the
+ * bottom end still answer with whatever they can actually do — choke, knock, a leaned-out
+ * injector, cylinder pressure past the rods. Factory boost curves stay where they were
+ * written; this only sets how far the BUILD slider, the gear-limit curve and the
+ * wastegate duty map are allowed to go. 60 psi is about 515 kPa absolute, past a 50 psi
+ * / ~450 kPa ask. A 3-bar MAP sensor saturates near 31 psi of gauge and the ECU then
+ * fuels for the pressure it can still see; a 5-bar sensor reads the whole slider.
+ */
+export const BOOST_TARGET_MAX_PSI = 60;
+
+/**
  * Load axis (table rows) = MANIFOLD ABSOLUTE PRESSURE in kPa.
  *
  * This is the axis real speed-density ECUs actually use — HP Tuners indexes VE by

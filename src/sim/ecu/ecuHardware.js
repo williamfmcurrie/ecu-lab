@@ -9,6 +9,7 @@
 
 import { BARO_KPA } from '../constants.js';
 import { clamp } from '../math.js';
+import { BOOST_TARGET_MAX_PSI } from '../tables.js';
 import { ECU_COEFF as E } from './ecuCoefficients.js';
 
 /** Pressure an injector's flow rating is stated at, kPa across the injector (3 bar). */
@@ -48,8 +49,13 @@ export const WASTEGATE_OPTS = [
   { id: 'pneumatic', label: 'Pneumatic, spring + boost solenoid' },
 ];
 
-/** Most boost an electronic actuator can hold with the gate fully shut, psi. */
-export const ELECTRONIC_GATE_AUTHORITY_PSI = 32;
+/**
+ * Duty the factory boost controller will not command past, percent. The actuator and
+ * the stiffest spring are sized so this duty still holds {@link BOOST_TARGET_MAX_PSI}:
+ * a lower authority would accept a 60 psi target on BUILD and then hold the gate at
+ * whatever full duty happens to be, with no tell other than a short pull.
+ */
+export const BOOST_CONTROLLER_MAX_DUTY_PCT = 95;
 
 /**
  * How much a boost-control solenoid can raise a pneumatic gate's opening pressure: at
@@ -57,6 +63,17 @@ export const ELECTRONIC_GATE_AUTHORITY_PSI = 32;
  * pressure on top of the spring itself.
  */
 export const SOLENOID_GAIN = 1.6;
+
+/** Most boost an electronic actuator can hold with the gate fully shut, psi. */
+export const ELECTRONIC_GATE_AUTHORITY_PSI = Math.ceil(
+  BOOST_TARGET_MAX_PSI / (BOOST_CONTROLLER_MAX_DUTY_PCT / 100),
+);
+
+/** Softest and stiffest wastegate spring the BUILD screen will fit, psi. */
+export const WASTEGATE_SPRING_MIN_PSI = 4;
+export const WASTEGATE_SPRING_MAX_PSI = Math.ceil(
+  BOOST_TARGET_MAX_PSI / (1 + SOLENOID_GAIN * (BOOST_CONTROLLER_MAX_DUTY_PCT / 100)),
+);
 
 /**
  * Ignition coils. `kvMax` is the secondary voltage the coil can reach with a full charge;

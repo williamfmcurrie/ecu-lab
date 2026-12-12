@@ -112,7 +112,10 @@ export const utilisationColor = (v) => T[utilisationTone(v)];
  * @returns {string} an hsl() colour
  */
 function heat(value, min, max) {
-  const t = clamp((value - min) / (max - min), 0, 1);
+  const span = max - min;
+  const t = !Number.isFinite(value) || !Number.isFinite(span) || span === 0
+    ? 0
+    : clamp((value - min) / span, 0, 1);
   const hue = 214 - t * 214;
   return `hsl(${hue.toFixed(0)}, 68%, ${26 + t * 12}%)`;
 }
