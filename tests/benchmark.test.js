@@ -49,7 +49,9 @@ const REAL = {
   // Spark advance at peak power, pump gas: NA near MBT, boosted knock-limited. Two plugs
   // per cylinder shorten the burn by 1/sqrt(2) (engine.js), and best-torque advance with
   // it, so a twin-plug NA engine's band is the one-plug band scaled the same way.
-  timingNa: [24, 36],
+  // A 1.3 L chamber burns across a short distance, so peak-power spark can sit in the
+  // low 20s. The old floor of 24 was the V6 and V8 presets.
+  timingNa: [20, 36],
   timingNaTwinPlug: [17, 36],
   timingBoosted: [4, 26],
   // Exhaust at peak power, °C. Production NA headers 750-900; turbine inlet up to ~950

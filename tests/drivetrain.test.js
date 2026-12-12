@@ -180,6 +180,15 @@ describe('weight transfer and driven wheels', () => {
     expect(tail.sixtyFootT).toBeLessThan(nose.sixtyFootT);
   });
 
+  it('unloads a front-drive launch, so the same car is slower than rear-drive once the tyres are the limit', () => {
+    const fwd = S.DRIVETRAIN_OPTS.findIndex((o) => o.drive === 'fwd');
+    // Street tyres and more torque than they can hold. Front drive starts with the
+    // nose's share and then loses what acceleration shifts rearward; rear drive gains it.
+    const rear = run({ gripIdx: 0 }, flatCurve(900));
+    const front = run({ gripIdx: 0, driveIdx: fwd }, flatCurve(900));
+    expect(front.sixtyFootT).toBeGreaterThan(rear.sixtyFootT);
+  });
+
   it('helps a traction-limited rear-drive launch to sit the weight higher', () => {
     // ΔN = m·a·h/L, so a taller centre of gravity transfers more load rearward. It is
     // one of the few things that genuinely works in a tall vehicle's favour.

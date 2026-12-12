@@ -179,6 +179,9 @@ export const INJECTOR_OPTS = [
   { label: '850cc', cc: 850 },
   { label: '1050cc', cc: 1050 },
   { label: '1300cc', cc: 1300 },
+  // Honda RDX 410 cc, the injector a K20 build steps to from the factory ~310 cc.
+  // Appended so every saved build's injector index still means the size it did.
+  { label: '410cc (RDX)', cc: 410 },
 ];
 
 /**

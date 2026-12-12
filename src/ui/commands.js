@@ -63,6 +63,7 @@ export const SECTION_LABELS = {
   'dyno/log': { label: 'Pull Log', keywords: ['events'] },
   'dyno/score': { label: 'Score', keywords: ['grade'] },
   'dyno/history': { label: 'History', keywords: ['runs', 'previous'] },
+  'dyno/logs': { label: 'Real logs', keywords: ['llg', 'csv', 'obd', 'link', 'datalog'] },
   'drag/body': { label: 'Car Body', keywords: ['weight', 'aero'] },
   'drag/gearing': { label: 'Gearbox', keywords: ['gears', 'ratio'] },
   'drag/tyres': { label: 'Tyres & Drive', keywords: ['tires', 'traction'] },

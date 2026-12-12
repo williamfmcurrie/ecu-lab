@@ -33,6 +33,7 @@ import { defaultEcuCalibration, portShareAt } from './ecu/calibration.js';
 import { DEFAULT_ECU_HW, factoryIntakeSchedule, intakeCamAt, portKitOf, scheduledVeAt, tankFuel } from './ecu/context.js';
 import { deriveEngine, valveFloatRpm } from './engine.js';
 import { BOTTOM_END_OPTS, DEFAULT_BOTTOM_END } from './bottomEnd.js';
+import { CAR_BODIES, DRIVETRAIN_OPTS, carFromBody } from './drivetrain.js';
 import { clamp, curveAt } from './math.js';
 import { portKitBlend, stagedPortShare } from './point.js';
 import { inductionAtMap } from './turbo.js';
@@ -55,6 +56,22 @@ import {
  */
 export const FACTORY_KNOCK_MARGIN_DEG = 2;
 
+/** Front-drive index. Appended after RWD and AWD so those indices do not move. */
+const FWD_DRIVE = DRIVETRAIN_OPTS.findIndex((o) => o.drive === 'fwd');
+/** Honda RDX 410 cc, appended to the injector list. */
+const RDX_INJECTOR = INJECTOR_OPTS.findIndex((o) => o.cc === 410);
+
+/**
+ * A front-drive Honda on one of the catalogue bodies, with that car's own gearbox.
+ *
+ * @param {string} body `CAR_BODIES` body id
+ * @param {Partial<import('./drivetrain.js').DragCar>} spec
+ */
+const hondaCar = (body, spec) => carFromBody(
+  CAR_BODIES.findIndex((b) => b.body === body),
+  { driveIdx: FWD_DRIVE, boxIdx: 0, gripIdx: 0, crr: 0.013, ...spec },
+);
+
 /**
  * @typedef {object} Preset
  * @property {string} id
@@ -73,6 +90,8 @@ export const FACTORY_KNOCK_MARGIN_DEG = 2;
  *   by index: a flex-fuel blend. A catalogue preset names its pump fuel by index instead
  * @property {number} [bottomEndRatedRpm] the speed the factory pistons and rods are rated to,
  *   when it is not the published limiter
+ * @property {import('./drivetrain.js').DragCar} [car] the car this engine is installed in.
+ *   Loading the preset puts it on the strip. Catalogue engines without one leave the car alone
  */
 
 /** @type {Preset[]} */
@@ -674,6 +693,285 @@ export const ENGINE_PRESETS = [
     parts: { injectorIdx: 1, exhaustDiaIdx: 4, octaneIdx: 0 },
     mods: { intake: false, exhaust: false, headers: false, intercooler: false },
   },
+  // ---------------------------------------------------------------------------------
+  // HONDA. Same rule as the rest of the catalogue: bore, stroke, compression, the cam
+  // and the turbo map are the inputs, and the power below is what the shared physics
+  // then makes. `camDuration` on a VTEC engine is the LOW lobe. `vtec.highCamDuration`
+  // is the lobe the pin locks in past the crossover — two grinds, not a multiplier.
+  // UK pump fuel is the catalogue's nearest entry: 91 AKI is RON 96 (UK 95), 93 AKI is
+  // RON 98 (UK 99 super). The strip car is kerb weight plus a driver, like every body.
+  {
+    id: 'l13z1-jazz',
+    name: 'Honda Jazz 1.4 i-VTEC (L13Z1)',
+    manufacturer: 'Honda',
+    years: '2008-2015',
+    blurb: 'UK GE Jazz 1.4. SOHC i-VTEC, 1,339 cc, 10.5:1, on the pump fuel nearest UK 95 RON. The intake phaser is this engine\'s VTC — there is no second lobe to switch. 5-speed, front-drive, 1,075 kg kerb.',
+    factory: {
+      crankHp: 99, crankHpRpm: 6000,    // 100 PS / 99 bhp @ 6000
+      crankTq: 94, crankTqRpm: 4800,    // 127 Nm
+      displacementL: 1.339,
+    },
+    engine: {
+      configuration: 'I4',
+      bore: 73.0, stroke: 80.0,          // Honda service manual, L13Z1
+      compression: 10.5,
+      blockMaterial: 'Aluminum', headMaterial: 'Aluminum', injection: 'port',
+      valvetrain: 'sohc', valvesPerCyl: 4, follower: 'roller',
+      vvt: 'intake',                     // VTC on the single cam
+      // 210 is the model's stock-duration reference. Power lands on the 99 bhp rating
+      // and rolls off before the 6700 limiter (the published peak is 6000).
+      camDuration: 210, springRate: 50,
+      // 7100, not 6700: at 6700 the power is still on its peak, and a naturally aspirated
+      // engine in this model has to fall away before the limiter.
+      redline: 7100,
+    },
+    induction: { turboOn: false, turbineIdx: 1, compressorIdx: 1, boost: RPM.map(() => 0) },
+    // Smallest injector in the list (315 cc). The real ones are smaller; duty stays low.
+    parts: { injectorIdx: 0, exhaustDiaIdx: 0, octaneIdx: 0 },
+    mods: { intake: false, exhaust: false, headers: false, intercooler: false },
+    // UK (KE) 5-speed from the GE service manual: 3.307, 1.750, 1.235, 0.948, 0.809, final 4.294.
+    car: hondaCar('jazz', {
+      gears: [3.307, 1.750, 1.235, 0.948, 0.809], gearCount: 5, finalDrive: 4.294, tireDiameterIn: 24,
+    }),
+  },
+  {
+    id: 'd16a9-ed9',
+    name: 'Honda D16A9 ED9 Turbo (TD04-class)',
+    manufacturer: 'Honda',
+    years: '1988-1991',
+    blurb: 'CRX 1.6i-16 (D16A9) on its own 9.5:1 bottom end, with a turbo sized like a Mitsubishi TD04 — the catalogue\'s Small compressor (12 psi island, choke about 0.19 kg/s) on a Medium turbine housing. A Small housing gives this boost away to backpressure; a TD09 frame is a diesel turbo and is not what is fitted. About 10 psi, on by 4500 rpm, UK 99 RON. The log will say the naturally aspirated bottom end is working hard. That is the bottom end, not a fault in the tune.',
+    factory: {
+      crankHp: 190, crankHpRpm: 6500,
+      crankTq: 175, crankTqRpm: 4500,
+      displacementL: 1.590,
+    },
+    engine: {
+      configuration: 'I4',
+      bore: 75.0, stroke: 90.0,
+      compression: 9.5,
+      blockMaterial: 'Aluminum', headMaterial: 'Aluminum', injection: 'port',
+      valvetrain: 'dohc', valvesPerCyl: 4, follower: 'roller', // rockers, not buckets
+      // Stock-ish DOHC grind, fitted so ~10 psi on this turbo lands near 190 bhp.
+      camDuration: 216, springRate: 54,
+      redline: 7600,
+    },
+    induction: {
+      turboOn: true, turbineIdx: 1, compressorIdx: 0,
+      // Wastegate target: nothing at idle, a few psi by 2500, full ~10 psi from 4500,
+      // held to the limiter. The compressor has to actually make this — it is not a ramp
+      // painted on the boost gauge.
+      boost: [0, 0, 2, 6, 10, 10, 10, 9.5],
+    },
+    parts: { injectorIdx: 1, exhaustDiaIdx: 0, octaneIdx: 1 },
+    mods: { intake: false, exhaust: false, headers: false, intercooler: true },
+    // ED9 DOHC L3 gearbox, Honda 1988 service manual: final 3.888.
+    car: hondaCar('crx', {
+      gears: [3.250, 1.944, 1.346, 1.033, 0.878], gearCount: 5, finalDrive: 3.888, tireDiameterIn: 23,
+    }),
+  },
+  {
+    id: 'b18c-dc2',
+    name: 'Honda Integra Type R DC2 (B18C)',
+    manufacturer: 'Honda',
+    years: '1995-2001',
+    blurb: 'JDM DC2 Type R. 1,797 cc, 11.1:1, DOHC VTEC. The low lobe is the short cam; the high lobe locks in at the crossover on BUILD. No cam phaser — B-series VTEC switches lobes, it does not move them. About 200 PS on the fuel nearest UK 99 RON. 5-speed, helical-LSD front-drive; the strip uses the whole axle\'s grip, which is the LSD case.',
+    factory: {
+      crankHp: 182, crankHpRpm: 8000,   // published 200 PS; this cam, without a separate header, lands here
+      crankTq: 136, crankTqRpm: 6400,
+      displacementL: 1.797,
+    },
+    engine: {
+      configuration: 'I4',
+      bore: 81.0, stroke: 87.2,
+      compression: 11.1,
+      blockMaterial: 'Aluminum', headMaterial: 'Aluminum', injection: 'port',
+      valvetrain: 'dohc', valvesPerCyl: 4, follower: 'roller',
+      intakeValveMm: 33,
+      camDuration: 210,
+      // High lobe fitted so power lands on the 200 PS rating. The JDM Type R left the
+      // factory on a 4-2-1 header, which is this model's headers term — not a log manifold.
+      vtec: { highCamDuration: 260, crossoverRpm: 5800 },
+      springRate: 86,
+      redline: 8800,
+    },
+    induction: { turboOn: false, turbineIdx: 1, compressorIdx: 1, boost: RPM.map(() => 0) },
+    parts: { injectorIdx: 0, exhaustDiaIdx: 0, octaneIdx: 1 },
+    mods: { intake: false, exhaust: false, headers: false, intercooler: false },
+    // 98-spec JDM Type R S80: 3.230, 2.105, 1.458, 1.034, 0.787, final 4.785.
+    car: hondaCar('dc2', {
+      gears: [3.230, 2.105, 1.458, 1.034, 0.787], gearCount: 5, finalDrive: 4.785, tireDiameterIn: 24,
+      gripIdx: 1,
+    }),
+  },
+  {
+    id: 'b18c-turbo',
+    name: 'Honda B18C Street Turbo',
+    manufacturer: 'Honda',
+    years: '1995-2001',
+    blurb: 'A DC2-shaped B18C built for the street, not left at 11.1:1. 9.5:1 is the compression a gasket and pistons actually give a pumped 1.8, on the Small compressor and Medium turbine used for the ED9 (TD04-class, about 10 psi, spooled by 4500). VTEC still switches. UK 99 RON. The naturally aspirated-pattern bottom end will say so in the log once cylinder pressure climbs.',
+    factory: {
+      crankHp: 245, crankHpRpm: 7800,
+      crankTq: 205, crankTqRpm: 4600,
+      displacementL: 1.797,
+    },
+    engine: {
+      configuration: 'I4',
+      bore: 81.0, stroke: 87.2,
+      compression: 9.5,
+      blockMaterial: 'Aluminum', headMaterial: 'Aluminum', injection: 'port',
+      valvetrain: 'dohc', valvesPerCyl: 4, follower: 'roller',
+      intakeValveMm: 33,
+      camDuration: 208,
+      vtec: { highCamDuration: 240, crossoverRpm: 5200 },
+      springRate: 67,
+      redline: 8000,
+    },
+    induction: {
+      turboOn: true, turbineIdx: 1, compressorIdx: 0,
+      // 12 psi is the Small compressor's ceiling. Past it the log says the map is done.
+      boost: [0, 0, 3, 8, 12, 12, 11.5, 11],
+    },
+    parts: { injectorIdx: 2, exhaustDiaIdx: 1, octaneIdx: 1 },
+    mods: { intake: false, exhaust: false, headers: false, intercooler: true },
+    car: hondaCar('dc2', {
+      gears: [3.230, 2.105, 1.458, 1.034, 0.787], gearCount: 5, finalDrive: 4.400, tireDiameterIn: 24,
+    }),
+  },
+  {
+    id: 'h22a-euror',
+    name: 'Honda H22A Euro R',
+    manufacturer: 'Honda',
+    years: '1998-2002',
+    blurb: 'Accord / Prelude Euro R H22A. 2,157 cc, 11.0:1, DOHC VTEC, no phaser. The high lobe is what makes the top end; move the crossover on BUILD and the torque curve moves with it. About 220 PS. 5-speed, front-drive.',
+    factory: {
+      crankHp: 194, crankHpRpm: 7400,   // published 220 PS; the high lobe without a header lands here
+      crankTq: 158, crankTqRpm: 5400,
+      displacementL: 2.157,
+    },
+    engine: {
+      configuration: 'I4',
+      bore: 87.0, stroke: 90.7,
+      compression: 11.0,
+      blockMaterial: 'Aluminum', headMaterial: 'Aluminum', injection: 'port',
+      valvetrain: 'dohc', valvesPerCyl: 4, follower: 'roller',
+      intakeValveMm: 35,
+      camDuration: 212,
+      // Euro R cars left on a tubular header. That, plus a freer exhaust, is what puts
+      // the high lobe on the 220 PS rating.
+      vtec: { highCamDuration: 242, crossoverRpm: 5300 },
+      springRate: 68,
+      redline: 8000,
+    },
+    induction: { turboOn: false, turbineIdx: 1, compressorIdx: 1, boost: RPM.map(() => 0) },
+    parts: { injectorIdx: 1, exhaustDiaIdx: 1, octaneIdx: 1 },
+    mods: { intake: false, exhaust: false, headers: false, intercooler: false },
+    car: hondaCar('prelude', {
+      gears: [3.285, 1.950, 1.346, 1.034, 0.812], gearCount: 5, finalDrive: 4.266, tireDiameterIn: 25,
+    }),
+  },
+  {
+    id: 'h22a-turbo',
+    name: 'Honda H22A Street Turbo',
+    manufacturer: 'Honda',
+    years: '1998-2002',
+    blurb: 'Euro-R-shaped H22A on a forged street bottom end: 9.0:1, so it can hold moderate boost on UK 99 RON instead of knocking the 11:1 pistons. Medium compressor and Medium turbine — a step larger than the TD04-class D16 turbo — targeted at 12 psi once it is spooled. VTEC still hands over to the high lobe.',
+    factory: {
+      crankHp: 275, crankHpRpm: 7100,
+      crankTq: 250, crankTqRpm: 4700,
+      displacementL: 2.157,
+    },
+    engine: {
+      configuration: 'I4',
+      bore: 87.0, stroke: 90.7,
+      compression: 9.0,
+      blockMaterial: 'Aluminum', headMaterial: 'Aluminum', injection: 'port',
+      valvetrain: 'dohc', valvesPerCyl: 4, follower: 'roller',
+      intakeValveMm: 35,
+      camDuration: 210,
+      vtec: { highCamDuration: 248, crossoverRpm: 5000 },
+      springRate: 62,
+      redline: 7600,
+    },
+    induction: {
+      turboOn: true, turbineIdx: 1, compressorIdx: 1,
+      boost: [0, 0, 4, 10, 14, 14, 13.5, 13],
+    },
+    parts: { injectorIdx: 3, exhaustDiaIdx: 1, octaneIdx: 1 },
+    mods: { intake: false, exhaust: false, headers: false, intercooler: true },
+    car: hondaCar('prelude', {
+      gears: [3.285, 1.950, 1.346, 1.034, 0.812], gearCount: 5, finalDrive: 4.266, tireDiameterIn: 25,
+    }),
+  },
+  {
+    id: 'k20a-dc5',
+    name: 'Honda Integra Type R DC5 (K20A, modified)',
+    bottomEndRatedRpm: 8600,
+    manufacturer: 'Honda',
+    years: '2001-2006',
+    blurb: 'JDM DC5 K20A, modified, OEM bottom end rated to 8600. 11.5:1, i-VTEC: the high lobe is a Drag Cartel 2.2-class endurance cam in this model\'s duration scale (210° is the stock reference grind, not a cam-card 0.050" number), the pin locks near 6000, and the intake phaser is VTC — trim it on BUILD. 35 mm valves and 410 cc RDX injectors. A ported RBC and a header are bolt-ons on BUILD; this preset is the engine, and RESET takes bolt-ons off. UK 99 RON. 6-speed, 4.764 final, helical LSD (the strip uses the whole axle), 1,180 kg kerb.',
+    factory: {
+      crankHp: 234, crankHpRpm: 8800,
+      crankTq: 159, crankTqRpm: 6700,
+      displacementL: 1.998,
+    },
+    engine: {
+      configuration: 'I4',
+      bore: 86.0, stroke: 86.0,
+      compression: 11.5,
+      blockMaterial: 'Aluminum', headMaterial: 'Aluminum', injection: 'port',
+      valvetrain: 'dohc', valvesPerCyl: 4, follower: 'roller',
+      intakeValveMm: 35,
+      vvt: 'intake',
+      camDuration: 214,
+      vtec: { highCamDuration: 286, crossoverRpm: 6000 },
+      springRate: 96,
+      // The limiter sits above the 8600 the rods are rated to, so the power can fall
+      // away instead of ending on the peak. The pull log says the bottom end is past
+      // 8600; that rating is bottomEndRatedRpm, not this redline.
+      redline: 9400,
+    },
+    induction: { turboOn: false, turbineIdx: 1, compressorIdx: 1, boost: RPM.map(() => 0) },
+    parts: { injectorIdx: RDX_INJECTOR, exhaustDiaIdx: 2, octaneIdx: 1 },
+    mods: { intake: false, exhaust: false, headers: false, intercooler: false },
+    car: hondaCar('dc5', {
+      gears: [3.266, 2.130, 1.517, 1.212, 0.972, 0.780], gearCount: 6, finalDrive: 4.764, tireDiameterIn: 25,
+      gripIdx: 1,
+    }),
+  },
+  {
+    id: 'k20a-turbo',
+    name: 'Honda K20A Street Turbo',
+    manufacturer: 'Honda',
+    years: '2001-2006',
+    blurb: 'K20A in a DC5 shell, built to be boosted: 9.8:1 instead of the Type R\'s 11.5:1, Medium compressor and Medium turbine, about 12 psi once it is on the wastegate. i-VTEC and VTC stay. A bigger turbo than the D16\'s TD04-class unit, because 2 litres at this boost asks for more air than that small island holds without falling off. UK 99 RON.',
+    factory: {
+      crankHp: 291, crankHpRpm: 8100,
+      crankTq: 248, crankTqRpm: 4600,
+      displacementL: 1.998,
+    },
+    engine: {
+      configuration: 'I4',
+      bore: 86.0, stroke: 86.0,
+      compression: 9.8,
+      blockMaterial: 'Aluminum', headMaterial: 'Aluminum', injection: 'port',
+      valvetrain: 'dohc', valvesPerCyl: 4, follower: 'roller',
+      intakeValveMm: 35,
+      vvt: 'intake',
+      camDuration: 210,
+      vtec: { highCamDuration: 248, crossoverRpm: 4800 },
+      springRate: 73,
+      redline: 8200,
+    },
+    induction: {
+      turboOn: true, turbineIdx: 1, compressorIdx: 1,
+      boost: [0, 0, 4, 9, 15, 15, 14.5, 14],
+    },
+    parts: { injectorIdx: 3, exhaustDiaIdx: 1, octaneIdx: 1 },
+    mods: { intake: false, exhaust: false, headers: false, intercooler: true },
+    car: hondaCar('dc5', {
+      gears: [3.266, 2.130, 1.517, 1.212, 0.972, 0.780], gearCount: 6, finalDrive: 4.764, tireDiameterIn: 25,
+    }),
+  },
 ];
 
 /**
@@ -1013,6 +1311,9 @@ export function applyPreset(preset, layout = null) {
     // engine's own valvetrain noise, which is why a preset carries its own; and, on an
     // engine with cam phasers, the intake schedule its tables were written for.
     ecu,
+    // Only a preset that names a car (the Hondas) changes the strip. The others leave
+    // whatever car is already there, which is what Career and the tutorial rely on.
+    ...(preset.car ? { car: preset.car } : {}),
   };
 }
 
@@ -1040,7 +1341,9 @@ export function applyPreset(preset, layout = null) {
  * and the player can then adjust.
  */
 export const CUSTOM_ENGINE_LIMITS = Object.freeze({
-  bore: { min: 75, max: 105, step: 0.5, unit: 'mm', why: 'Outside this range the simulator\'s physics has not been checked.' },
+  // 73 mm is the L13Z1's bore. The fuzz (tests/randomBuilds.js) walks this range, so the
+  // floor is checked rather than merely allowed.
+  bore: { min: 73, max: 105, step: 0.5, unit: 'mm', why: 'Outside this range the simulator\'s physics has not been checked.' },
   stroke: { min: 65, max: 102, step: 0.5, unit: 'mm', why: 'Outside this range the simulator\'s physics has not been checked.' },
   compression: { min: 8.5, max: 13, step: 0.1, unit: ':1', why: 'Outside this range the simulator\'s physics has not been checked.' },
   redline: {

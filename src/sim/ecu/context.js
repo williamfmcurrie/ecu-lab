@@ -168,7 +168,10 @@ export function scheduledVeAt(cfg, mods, hwForVe, vvtCal) {
 export function intakeCamAt(cfg, vvtCal) {
   const vvt = VVT_OPTS.find((o) => o.id === (cfg?.vvt ?? 'none')) ?? VVT_OPTS[0];
   if (!vvt.intake || !vvtCal?.intakeTarget) return null;
-  return (rpm, kpa) => clamp(read2(vvtCal.intakeTarget, rpm, kpa), 0, VVT_AUTHORITY.intake);
+  // `vtcOffsetDeg` is the player's trim on the whole schedule (K-series VTC). Zero,
+  // and an engine that does not set it, is the calibration's own target.
+  const offset = cfg.vtcOffsetDeg || 0;
+  return (rpm, kpa) => clamp(read2(vvtCal.intakeTarget, rpm, kpa) + offset, 0, VVT_AUTHORITY.intake);
 }
 
 /** Steps a factory phaser schedule is searched in, crank degrees. */
@@ -193,6 +196,11 @@ export function factoryIntakeSchedule(cfg, mods, hwForVe, rpmAx, mapAx) {
   const steps = [];
   for (let d = 0; d <= VVT_AUTHORITY.intake + 1e-9; d += FACTORY_PHASE_STEP_DEG) steps.push(d);
   return mapAx.map((kpa) => rpmAx.map((rpm) => {
+    // Parked at idle and at light load. Best-filling advance there raises effective
+    // compression into a knock limit the spark table cannot reach, and a factory
+    // schedule does not chase filling at closed throttle. Full load, off idle, still
+    // takes the advance that fills the cylinder.
+    if (kpa < 60 || rpm < 1500) return 0;
     let best = 0; let bestVe = -Infinity;
     for (const d of steps) {
       const v = veAtPhase(phases, rpm, kpa, d);

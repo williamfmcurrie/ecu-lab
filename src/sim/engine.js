@@ -187,6 +187,10 @@ export function charMultiplier(rpm, ratio) {
  * @property {number} [redline] rev limit, RPM
  * @property {string} [vvt] cam phasers fitted: 'none', 'intake' or 'dual'. Hardware, like
  *   the cam itself; absent means fixed cams
+ * @property {number} [vtcOffsetDeg] degrees added to the intake-phaser schedule. 0 is the
+ *   calibration's own target. K-series VTC; ignored without an intake phaser
+ * @property {{highCamDuration: number, crossoverRpm: number}} [vtec] a second, longer
+ *   lobe and the RPM the pin locks it in. Absent means one cam all the way
  * @property {'port'|'direct'} [injection] where the injectors spray: into each intake port
  *   (multi-point manifold injection) or into the cylinder. Absent means port
  * @property {string} [bottomEnd] what the pistons and rods are built from: a
@@ -311,7 +315,9 @@ export function deriveEngine(cfg) {
   const camDuration = cfg.camDuration ?? CAM_BASE_DURATION;
   const springRate = cfg.springRate ?? 50;
   const overlapDeg = camOverlapDeg(camDuration);
-  const floatRpm = valveFloatRpm(springRate, camDuration);
+  // The springs have to close the fast lobe. A VTEC engine's low cam would say the
+  // valves are fine at a speed where the high cam has already floated them.
+  const floatRpm = valveFloatRpm(springRate, cfg.vtec?.highCamDuration ?? camDuration);
   const springPa = springFrictionPa(springRate);
   const redline = cfg.redline ?? DEFAULT_REDLINE_RPM;
   // What the pistons and rods are good for (bottomEnd.js).

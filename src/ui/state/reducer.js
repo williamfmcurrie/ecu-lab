@@ -58,6 +58,7 @@ export const ACTIONS = Object.freeze({
   COPY_MAP: 'COPY_MAP',
   SWAP_MAPS: 'SWAP_MAPS',
   SET_LAYOUT: 'SET_LAYOUT',
+  LOAD_TUNE: 'LOAD_TUNE',
   LIVE_STEP: 'LIVE_STEP',
   LIVE_PATCH: 'LIVE_PATCH',
   UNDO: 'UNDO',
@@ -182,7 +183,17 @@ export const ACTIONS = Object.freeze({
  *   ecuInjectorCc: number, octaneIdx: number, ethanolPct: number, exhaustDiaIdx: number,
  *   ve: number[][], timing: number[][], afr: number[][],
  *   ecu?: object, mafScalar?: number, assumed?: string[], layout?: import('../../sim/layouts.js').Layout|null,
+ *   car?: object,
  * }}} ApplyPresetAction
+ */
+
+/**
+ * Loads a saved calibration JSON. Tables, boost, MAF scalar, and the VTEC / VTC trims.
+ * @typedef {{type: 'LOAD_TUNE', tune: {
+ *   ve: number[][], timing: number[][], afr: number[][], ecu?: object|null,
+ *   layout?: import('../../sim/layouts.js').Layout|string|null, boostCurve?: number[]|null,
+ *   mafScalar?: number|null, vtecCrossoverRpm?: number|null, vtcOffsetDeg?: number|null,
+ * }}} LoadTuneAction
  */
 
 /**
@@ -380,7 +391,7 @@ export const ACTIONS = Object.freeze({
  * @typedef {SetBuildFieldAction | ClearPresetIdAction | SetTurbineAction | SetTableAction | SetEcuAction |
  *   SwitchMapAction | CopyMapAction | SwapMapsAction | SetLayoutAction |
  *   SetSessionFieldAction | SetTuneFieldAction | SetBoostSelAction |
- *   SetPresetPromptAction | SetEngineConfigPatchAction | ApplyPresetAction |
+ *   SetPresetPromptAction | SetEngineConfigPatchAction | ApplyPresetAction | LoadTuneAction |
  *   ResetToStockAction | RepairEngineAction | BankPullAction | RestoreCareerAction |
  *   PinRunAction | UnpinRunAction | LiveStepAction | LivePatchAction | UndoAction |
  *   RedoAction | EnterCareerAction | EnterSandboxAction | CareerUpdateAction
@@ -645,6 +656,10 @@ function baseReducer(state, action) {
           // screen with no dyno curve under it.
           result: null,
           pullScores: null,
+          // A preset that names its car (the Hondas) puts that car on the strip and
+          // drops a quarter-mile that belonged to the previous one. Presets without a
+          // car — every engine Career and the tutorial load — leave the car alone.
+          ...(p.car ? { car: p.car, dragResult: null, dragSetup: null } : {}),
         },
       };
     }
@@ -820,6 +835,39 @@ function baseReducer(state, action) {
       };
     }
 
+    case ACTIONS.LOAD_TUNE: {
+      const t = action.tune;
+      const engineConfig = { ...state.build.engineConfig };
+      if (engineConfig.vtec && Number.isFinite(t.vtecCrossoverRpm)) {
+        engineConfig.vtec = { ...engineConfig.vtec, crossoverRpm: t.vtecCrossoverRpm };
+      }
+      if (Number.isFinite(t.vtcOffsetDeg)) engineConfig.vtcOffsetDeg = t.vtcOffsetDeg;
+      return {
+        ...state,
+        build: {
+          ...state.build,
+          engineConfig,
+          ...(Array.isArray(t.boostCurve) ? { boostCurve: t.boostCurve } : {}),
+          ...(Number.isFinite(t.mafScalar) ? { mafScalar: t.mafScalar } : {}),
+          presetId: null,
+          presetPrompt: null,
+        },
+        tune: {
+          ...state.tune,
+          ve: t.ve,
+          timing: t.timing,
+          afr: t.afr,
+          ...(t.ecu ? { ecu: t.ecu } : {}),
+          layout: t.layout ?? null,
+          baseline: { ve: t.ve, timing: t.timing, afr: t.afr },
+          tablesDirty: false,
+          maps: [null, null, null, null],
+          activeMap: 0,
+          selection: null,
+        },
+      };
+    }
+
     case ACTIONS.LIVE_PATCH:
       return {
         ...state,
@@ -862,6 +910,7 @@ export const UNDO_SCOPE = Object.freeze({
   [ACTIONS.SET_LAYOUT]: RESTORE_CALIBRATION,
   [ACTIONS.APPLY_PRESET]: RESTORE_ALL,
   [ACTIONS.RESET_TO_STOCK]: RESTORE_ALL,
+  [ACTIONS.LOAD_TUNE]: RESTORE_ALL,
 });
 
 const UNDOABLE = new Set(Object.keys(UNDO_SCOPE));
@@ -926,7 +975,7 @@ const CLEARS_REDO = new Set([
   ACTIONS.SET_BUILD_FIELD, ACTIONS.CLEAR_PRESET_ID, ACTIONS.SET_TURBINE,
   ACTIONS.SET_ENGINE_CONFIG_PATCH, ACTIONS.SET_TABLE, ACTIONS.APPLY_PRESET,
   ACTIONS.RESET_TO_STOCK, ACTIONS.SET_ECU, ACTIONS.SWITCH_MAP, ACTIONS.COPY_MAP, ACTIONS.SWAP_MAPS,
-  ACTIONS.SET_LAYOUT,
+  ACTIONS.SET_LAYOUT, ACTIONS.LOAD_TUNE,
 ]);
 
 /**
@@ -965,6 +1014,8 @@ function labelFor(action) {
       return `Swap Maps ${action.a + 1} and ${action.b + 1}`;
     case ACTIONS.SET_LAYOUT:
       return `Table layout · ${layoutById(action.layout).label}`;
+    case ACTIONS.LOAD_TUNE:
+      return 'Load tune';
     case ACTIONS.SET_ECU: {
       if (!action.path) return action.label ?? 'ECU calibration';
       const meta = ECU_META.find((m) => m.path === action.path);

@@ -36,11 +36,13 @@ function pullFor(preset) {
 }
 
 describe('preset data integrity', () => {
-  it('ships the thirteen engines', () => {
-    expect(S.ENGINE_PRESETS).toHaveLength(13);
+  it('ships the catalogue, Hondas included', () => {
+    expect(S.ENGINE_PRESETS).toHaveLength(21);
     expect(S.ENGINE_PRESETS.map((p) => p.id)).toEqual([
       'vq35de-revup', 'vq35hr', 'n54', 'b58-m0', 'b58-m1', 'ea888-gti', 'ea888-r',
       'ls1', 'ls6', 'lq4', 'lm7', 'lr4', 'hemi-392',
+      'l13z1-jazz', 'd16a9-ed9', 'b18c-dc2', 'b18c-turbo', 'h22a-euror', 'h22a-turbo',
+      'k20a-dc5', 'k20a-turbo',
     ]);
   });
 
@@ -77,7 +79,7 @@ describe('preset data integrity', () => {
 
       it('stays inside the ranges the BUILD sliders allow', () => {
         const e = preset.engine;
-        expect(e.bore).toBeGreaterThanOrEqual(75);
+        expect(e.bore).toBeGreaterThanOrEqual(S.CUSTOM_ENGINE_LIMITS.bore.min);
         expect(e.bore).toBeLessThanOrEqual(105);
         expect(e.stroke).toBeGreaterThanOrEqual(65);
         expect(e.stroke).toBeLessThanOrEqual(100);
@@ -102,8 +104,10 @@ describe('preset data integrity', () => {
         expect(S.COMPRESSOR_OPTS[preset.induction.compressorIdx]).toBeDefined();
       });
 
-      it('redlines at or below the RPM axis maximum', () => {
-        expect(preset.engine.redline).toBeLessThanOrEqual(S.RPM[S.RPM.length - 1]);
+      it('redlines inside the range the tables and the sliders can show', () => {
+        // Past the 8-column RPM axis, curveAt holds the last boost point. That is 0 on
+        // the naturally aspirated Hondas and the tapered target on the turbos.
+        expect(preset.engine.redline).toBeLessThanOrEqual(S.CUSTOM_ENGINE_LIMITS.redline.max);
       });
 
       it('states its real displacement', () => {
@@ -143,7 +147,7 @@ describe('presets grouped by manufacturer', () => {
   // literal catches what the derivation cannot, the derivation catches the drift a
   // frozen list would miss.
   it('orders groups and their contents by first appearance in ENGINE_PRESETS', () => {
-    expect(S.PRESET_GROUPS.map((g) => g.manufacturer)).toEqual(['Nissan', 'BMW', 'Volkswagen', 'GM', 'Chrysler']);
+    expect(S.PRESET_GROUPS.map((g) => g.manufacturer)).toEqual(['Nissan', 'BMW', 'Volkswagen', 'GM', 'Chrysler', 'Honda']);
     const firstSeen = [];
     for (const p of S.ENGINE_PRESETS) {
       if (!firstSeen.includes(p.manufacturer)) firstSeen.push(p.manufacturer);

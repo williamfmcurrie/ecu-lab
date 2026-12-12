@@ -68,7 +68,9 @@ export function randomBuild(seed) {
     boostCurve: shape.map((k) => Number((k * peak).toFixed(1))),
     // Pump fuels only: the flex tank is exercised by its own tests.
     octaneIdx: Math.floor(r() * S.OCTANE_OPTS.length),
-    injIdx: Math.floor(r() * S.INJECTOR_OPTS.length),
+    // The 410 cc RDX injector is appended so saved indexes stay put. Sampling it here
+    // would reshuffle every seed. The fuzzer keeps the seven sizes it was written against.
+    injIdx: Math.floor(r() * 7),
     turbineIdx: Math.floor(r() * S.TURBINE_OPTS.length),
     turbineCount: 1,
     compressorIdx,

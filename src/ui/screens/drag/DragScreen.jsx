@@ -165,7 +165,7 @@ export function DragScreen({ section, onToggle, result, engineDerived, onRun }) 
                   Wheelspin off the line. The engine asked for more force than μ×N allowed, and
                   everything past that limit went into turning the tyres instead of the car. More
                   grip, more static weight over the driven axle, a taller first gear, or all-wheel
-                  drive.
+                  drive. Front-drive loses the load that transfers rearward, so it spins sooner.
                 </Note>
               )}
               <p className={styles.slipRead}>
