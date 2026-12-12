@@ -21,6 +21,8 @@ describe('fixLinks', () => {
   it('does not read BUILD → FUEL SYSTEM as TUNE → FUEL, and maps the older TIMING / AFR wording', () => {
     expect(fixLinks('BUILD → FUEL SYSTEM').map((l) => l.href)).toEqual(['#/build/fuel']);
     expect(fixLinks('On TIMING, take 2° out. On AFR, richen it.').map((l) => l.href)).toEqual(['#/tune/spark', '#/tune/fuel']);
+    expect(fixLinks('On TUNE → VTC, advance the intake.')[0]).toMatchObject({ section: 'vvt', label: 'TUNE › VTC' });
+    expect(fixLinks('On TUNE → VVT, advance the intake.')[0]).toMatchObject({ section: 'vvt', label: 'TUNE › VVT' });
     expect(fixLinks('')).toEqual([]);
     expect(fixLinks(null)).toEqual([]);
   });

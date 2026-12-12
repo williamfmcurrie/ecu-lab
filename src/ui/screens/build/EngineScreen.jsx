@@ -25,6 +25,7 @@ import { Note } from '../../primitives/Note.jsx';
 import { Panel } from '../../primitives/Panel.jsx';
 import { Seg } from '../../primitives/Seg.jsx';
 import { Select } from '../../primitives/Select.jsx';
+import { camWords, hondaValveTrain, phaseOptions } from '../../camCopy.js';
 import { hondaFirstGroups } from '../../hondaGarage.js';
 import { ACTIONS } from '../../state/reducer.js';
 import { useBuild, useHistory, useSession, useTune } from '../../state/StoreProvider.jsx';
@@ -39,9 +40,11 @@ import styles from './EngineScreen.module.css';
  * @param {object} props.engineConfig
  * @param {(patch: object) => void} props.setCfg
  * @param {'vtec'|'vtc'|'both'} props.part
+ * @param {string} props.tuneRef where the cam targets live, in the engine's own words
+ * @param {boolean} props.honda a Honda says VTC; any other make keeps the generic trim
  * @returns {React.ReactElement|null}
  */
-function CamControls({ engineConfig, setCfg, part }) {
+function CamControls({ engineConfig, setCfg, part, tuneRef, honda }) {
   const vtec = part !== 'vtc' && engineConfig.vtec ? (
     <>
       <div className={styles.labelSpaced}>VTEC crossover: {engineConfig.vtec.crossoverRpm} rpm</div>
@@ -60,16 +63,18 @@ function CamControls({ engineConfig, setCfg, part }) {
   const phased = engineConfig.vvt === 'intake' || engineConfig.vvt === 'dual';
   const vtc = part !== 'vtec' && phased ? (
     <>
-      <div className={styles.labelSpaced}>VTC trim: {(engineConfig.vtcOffsetDeg ?? 0) > 0 ? '+' : ''}{engineConfig.vtcOffsetDeg ?? 0}° on the intake schedule</div>
+      <div className={styles.labelSpaced}>{honda ? 'VTC Cam Angle trim' : 'Intake cam trim'}: {(engineConfig.vtcOffsetDeg ?? 0) > 0 ? '+' : ''}{engineConfig.vtcOffsetDeg ?? 0}° on the intake schedule</div>
       <input
-        type="range" aria-label="VTC cam advance trim"
+        type="range" aria-label={honda ? 'VTC Cam Angle trim' : 'Intake cam advance trim'}
         min={-20} max={20} step={1}
         value={engineConfig.vtcOffsetDeg ?? 0}
         onChange={(e) => setCfg({ vtcOffsetDeg: Number(e.target.value) })}
         className={styles.slider}
       />
       <div className={styles.footnote}>
-        Added to the intake-cam target on TUNE › VVT, then held inside the phaser&apos;s travel. Advance traps more at low speed and gives it back up top. Zero is the schedule the calibration was written for.
+        {honda
+          ? <>Added to the VTC target on {tuneRef}, then held inside the actuator&apos;s travel. Advance traps more at low speed and gives it back up top. Zero is the schedule the calibration was written for.</>
+          : <>Added to the intake-cam target on {tuneRef}, then held inside the phaser&apos;s travel. Advance traps more at low speed and gives it back up top. Zero is the schedule the calibration was written for.</>}
       </div>
     </>
   ) : null;
@@ -180,6 +185,10 @@ export function EngineScreen({ active, onToggle, engineDerived, activePreset, ve
   const hasVtec = Boolean(engineConfig.vtec);
   const hasVtc = engineConfig.vvt === 'intake' || engineConfig.vvt === 'dual';
   const hoistCams = hasVtec || (hasVtc && activePreset?.manufacturer === 'Honda');
+  const words = camWords(activePreset);
+  const train = hondaValveTrain(activePreset);
+  // VTEC is the lobe switch. VTC is the Honda name for the intake phaser, and the
+  // only engines that hoist a phaser with no VTEC are Hondas (the Jazz).
   let camKicker = 'VTC';
   if (hasVtec && hasVtc) camKicker = 'VTEC & VTC';
   else if (hasVtec) camKicker = 'VTEC';
@@ -241,6 +250,12 @@ export function EngineScreen({ active, onToggle, engineDerived, activePreset, ve
         // rather than adding to it — `style` is the only safe way to add margin here.
         <Panel tight style={{ marginBottom: 13 }}>
           <div className={styles.blurb}>{activePreset.blurb}</div>
+          {train && (
+            <div className={styles.valveTrain} data-testid="valve-train">
+              <div className={styles.valveTrainLabel}>{train.label}</div>
+              <div className={styles.valveTrainDetail}>{train.detail}</div>
+            </div>
+          )}
           <div className={styles.statRow}>
             <span>FACTORY RATING</span>
             <span className={styles.statValue}>
@@ -295,7 +310,7 @@ export function EngineScreen({ active, onToggle, engineDerived, activePreset, ve
       {hoistCams && (
         <div className={styles.hondaCams}>
           <div className={styles.hondaKicker}>{camKicker}</div>
-          <CamControls engineConfig={engineConfig} setCfg={setCfg} part="both" />
+          <CamControls engineConfig={engineConfig} setCfg={setCfg} part="both" tuneRef={words.tuneRef} honda={words.honda} />
         </div>
       )}
       {undoable && (
@@ -424,14 +439,22 @@ export function EngineScreen({ active, onToggle, engineDerived, activePreset, ve
         <br /><br />A <b className={styles.em}>second spark plug</b> lights the charge in two places, so each flame has less of the chamber to cross and the burn is shorter: the modern Hemi runs two for that reason.
       </ExpandableInfo>
 
-      {!hoistCams && <CamControls engineConfig={engineConfig} setCfg={setCfg} part="vtec" />}
-      <div className={styles.label}>Cam Phasers</div>
-      <Seg label="Cam phasers" options={VVT_OPTS.map((o) => ({ id: o.id, label: o.label }))} value={engineConfig.vvt ?? 'none'} onChange={(v) => setCfg({ vvt: v })} equal />
-      {!hoistCams && <CamControls engineConfig={engineConfig} setCfg={setCfg} part="vtc" />}
-      <ExpandableInfo title="What a cam phaser does — and what it does not">
-        A phaser turns the camshaft against the crank with oil pressure, moving every event on that cam by the same angle. It does not change the lobe: duration and lift are the grind's. What it changes is <i>when</i> — and that is enough to move the torque curve, because the intake valve closing is what decides how much charge is trapped.
-        <br /><br />Advance the intake and it closes earlier: at low speed the charge has no momentum to keep filling after bottom dead centre, so closing early traps more of it; at high speed it cuts the ramming short. Every move also changes overlap, and overlap decides how much burned gas stays in the cylinder. The targets live on <b className={styles.em}>TUNE › VVT</b>; parked at zero, a phased engine is exactly the fixed-cam one.
-      </ExpandableInfo>
+      {!hoistCams && <CamControls engineConfig={engineConfig} setCfg={setCfg} part="vtec" tuneRef={words.tuneRef} honda={words.honda} />}
+      <div className={styles.label}>{words.phaserHeading}</div>
+      <Seg label={words.phaserHeading} options={phaseOptions(activePreset, VVT_OPTS)} value={engineConfig.vvt ?? 'none'} onChange={(v) => setCfg({ vvt: v })} equal />
+      {!hoistCams && <CamControls engineConfig={engineConfig} setCfg={setCfg} part="vtc" tuneRef={words.tuneRef} honda={words.honda} />}
+      {words.honda ? (
+        <ExpandableInfo title="What VTC does — and what it does not">
+          VTC turns the intake cam against the crank with oil pressure, moving every event on that cam by the same angle. It does not change the lobe: duration and lift are the grind&apos;s, and the VTEC pin is what switches lobes. What VTC changes is <i>when</i> — and that is enough to move the torque curve, because the intake valve closing is what decides how much charge is trapped.
+          <br /><br />Advance the intake and it closes earlier: at low speed the charge has no momentum to keep filling after bottom dead centre, so closing early traps more of it; at high speed it cuts the ramming short. The targets live on <b className={styles.em}>{words.tuneRef}</b>. Parked at zero, an engine with VTC runs on the cam grind alone.
+          <br /><br />K-series i-VTEC is VTEC plus VTC. The Jazz 1.4 is SOHC i-VTEC: VTC on the one cam, and no second lobe. B-series and H-series are DOHC VTEC — they switch lobes and have no VTC. The D16A9 is DOHC 16v, non-VTEC.
+        </ExpandableInfo>
+      ) : (
+        <ExpandableInfo title="What a cam phaser does — and what it does not">
+          A phaser turns the camshaft against the crank with oil pressure, moving every event on that cam by the same angle. It does not change the lobe: duration and lift are the grind&apos;s. What it changes is <i>when</i> — and that is enough to move the torque curve, because the intake valve closing is what decides how much charge is trapped.
+          <br /><br />Advance the intake and it closes earlier: at low speed the charge has no momentum to keep filling after bottom dead centre, so closing early traps more of it; at high speed it cuts the ramming short. Every move also changes overlap, and overlap decides how much burned gas stays in the cylinder. The targets live on <b className={styles.em}>{words.tuneRef}</b>; parked at zero, a phased engine is exactly the fixed-cam one.
+        </ExpandableInfo>
+      )}
 
       <div className={styles.labelSpaced}>Fuel Injection</div>
       <Seg label="Fuel injection" options={INJECTION_OPTS} value={engineConfig.injection ?? 'port'} onChange={(v) => setCfg({ injection: v })} equal />

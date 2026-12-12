@@ -142,7 +142,15 @@
 
 .spec { font-size: var(--fs-xs); color: var(--ink2); }
 
+.train {
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
 .card[data-featured='true'] .spec { color: var(--acc-on); }
+.card[data-featured='true'] .train { color: var(--acc-on); }
 
 .actions {
   display: flex;

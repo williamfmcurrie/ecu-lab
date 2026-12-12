@@ -110,7 +110,7 @@ export const ACTIONS = Object.freeze({
  * (`'boost.kp'`, `'fuel.warmup'`), or the whole of it when `path` is absent — a reset
  * to the factory calibration, or a saved one loaded. Undoable, like a table edit, and
  * for the same reason: it is calibration the player cannot otherwise get back.
- * @typedef {{type: 'SET_ECU', path?: string, value: any, label?: string}} SetEcuAction
+ * @typedef {{type: 'SET_ECU', path?: string, value: any, label?: string, displayLabel?: string}} SetEcuAction
  */
 
 /**
@@ -1019,7 +1019,7 @@ function labelFor(action) {
     case ACTIONS.SET_ECU: {
       if (!action.path) return action.label ?? 'ECU calibration';
       const meta = ECU_META.find((m) => m.path === action.path);
-      return `ECU · ${meta ? meta.label : action.path}`;
+      return `ECU · ${action.displayLabel ?? (meta ? meta.label : action.path)}`;
     }
     default:
       // Every UNDOABLE action type has a case above, and `reducer` below only ever

@@ -86,10 +86,11 @@ export const TRAINING = [
   },
   {
     id: 'vvt', title: 'Variable cam timing', price: 900, rep: 60, pages: ['vvt'],
-    summary: 'VVT/VTC targets: where the cams sit at each speed and load.',
+    summary: 'Cam-phaser targets: where the cams sit at each speed and load. On a Honda with VTC, this is the VTC map.',
     lesson: [
       'Moving the intake cam changes when the valve closes, which changes how much air the cylinder traps at each RPM. Advance helps low-speed torque; retard helps the top end.',
       'The VE table depends on cam position, so a cam-timing change is also a breathing change: log it again afterwards.',
+      'Honda K-series and the Jazz call the intake phaser VTC. B-series and H-series DOHC VTEC switch lobes and have no VTC. The D16A9 has neither.',
     ],
     deeper: 'Learn article 35',
   },

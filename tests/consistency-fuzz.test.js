@@ -87,7 +87,7 @@ describe('the advisor and the pull log agree on random builds', () => {
     // a dead end however right it is.
     const views = {
       BUILD: ['ENGINE', 'INDUCTION', 'FUEL SYSTEM', 'EXHAUST'],
-      TUNE: ['AIRFLOW', 'SPARK', 'FUEL', 'INJECTORS', 'SENSORS', 'BOOST', 'VVT', 'IDLE', 'PROTECT', 'TORQUE', 'NITROUS'],
+      TUNE: ['AIRFLOW', 'SPARK', 'FUEL', 'INJECTORS', 'SENSORS', 'BOOST', 'VVT', 'VTC', 'IDLE', 'PROTECT', 'TORQUE', 'NITROUS'],
     };
     const failures = [];
     for (const build of builds) {
