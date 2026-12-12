@@ -4,12 +4,60 @@
    than snapped onto either. */
 .panel { margin-bottom: 14px; }
 
+.chartHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
 .chartLabel {
   font-size: 10px;
   color: var(--ink2);
   letter-spacing: 1px;
   font-weight: 700;
   padding: 2px 0 8px;
+}
+
+/* Wheel / crank. A view switch, not a status: the accent marks which trace is drawn. */
+.trace {
+  display: flex;
+  gap: 4px;
+  padding-bottom: 8px;
+}
+
+.trace button {
+  padding: 3px 8px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--line);
+  background: var(--panel2);
+  color: var(--ink2);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.3px;
+}
+
+.trace button[aria-pressed='true'] {
+  border-color: var(--acc);
+  background: var(--acc-bg);
+  color: var(--acc-ink);
+}
+
+.tip {
+  background: var(--panel2);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  padding: 6px 8px;
+  font-size: 11px;
+  color: var(--ink);
+  line-height: 1.45;
+}
+
+.tipRpm {
+  color: var(--ink2);
+  font-weight: 700;
+  margin-bottom: 2px;
 }
 
 /* Event bands. Painted before the traces so the lines stay on top, and

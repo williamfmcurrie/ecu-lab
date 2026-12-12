@@ -184,22 +184,42 @@ describe('the live engine', () => {
   });
 
   it('opens and closes the throttle while it runs', async () => {
-    // `throttleInput` is a session field written from three pointer handlers, and the
-    // throttle pad's own label is the only thing that reads it back. Stub those
-    // dispatches and the pad silently stops acknowledging the press.
+    // `throttleInput` is a session field the 20 Hz loop writes while the pad is
+    // held. Stub that dispatch and the pad's label never leaves the prompt.
     launchOnLive();
     fireEvent.click(screen.getByRole('button', { name: 'START ENGINE' }));
     await waitFor(
-      () => expect(screen.getByText('PRESS AND HOLD TO REV')).toBeTruthy(),
+      () => expect(screen.getByText('HOLD W · ↑ · SPACE')).toBeTruthy(),
       { timeout: 5000 },
     );
 
-    const pad = screen.getByText('PRESS AND HOLD TO REV');
-    fireEvent.pointerDown(pad.parentElement);
-    expect(screen.getByText('WIDE OPEN THROTTLE')).toBeTruthy();
+    const pad = screen.getByRole('button', { name: 'Hold to open the throttle' });
+    fireEvent.pointerDown(pad);
+    // A hold ramps. It must not already be wide open on the press itself.
+    expect(pad.textContent).not.toMatch(/WIDE OPEN/);
+    await waitFor(
+      () => expect(pad.textContent).toMatch(/WIDE OPEN/),
+      { timeout: 2500 },
+    );
 
-    fireEvent.pointerUp(screen.getByText('WIDE OPEN THROTTLE').parentElement);
-    expect(screen.getByText('PRESS AND HOLD TO REV')).toBeTruthy();
+    fireEvent.pointerUp(pad);
+    await waitFor(
+      () => expect(screen.getByText('HOLD W · ↑ · SPACE')).toBeTruthy(),
+      { timeout: 2000 },
+    );
+  });
+
+  it('sets the throttle slider immediately and leaves it there', async () => {
+    launchOnLive();
+    fireEvent.click(screen.getByRole('button', { name: 'START ENGINE' }));
+    await waitFor(
+      () => expect(screen.getByText('HOLD W · ↑ · SPACE')).toBeTruthy(),
+      { timeout: 5000 },
+    );
+    fireEvent.change(screen.getByRole('slider', { name: 'Throttle position' }), { target: { value: '40' } });
+    expect(screen.getByText('THROTTLE 40%')).toBeTruthy();
+    await act(async () => { await new Promise((r) => { setTimeout(r, 400); }); });
+    expect(screen.getByText('THROTTLE 40%')).toBeTruthy();
   });
 
   it('shuts down on STOP', async () => {
@@ -210,7 +230,7 @@ describe('the live engine', () => {
     launchOnLive();
     fireEvent.click(screen.getByRole('button', { name: 'START ENGINE' }));
     await waitFor(
-      () => expect(screen.getByText('PRESS AND HOLD TO REV')).toBeTruthy(),
+      () => expect(screen.getByText('HOLD W · ↑ · SPACE')).toBeTruthy(),
       { timeout: 5000 },
     );
 

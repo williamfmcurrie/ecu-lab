@@ -586,13 +586,13 @@ describe('every segmented control', () => {
     fireEvent.click(screen.getByRole('button', { name: 'INJECTORS' }));
     total += expectEverySegHasOneSelection();
 
-    // DYNO's manifold-pressure picker (EcuLab.jsx) is the eighth and last, and is on
-    // the default DYNO sub-view so no further click is needed to reach it.
+    // DYNO's manifold-pressure picker and the drivetrain-loss picker sit on the
+    // default DYNO sub-view, so no further click is needed to reach them.
     fireEvent.click(screen.getByRole('button', { name: /DYNO/ }));
     total += expectEverySegHasOneSelection();
 
     // Guard the sweep itself: if navigation silently failed, the per-tab assertions
-    // above would each pass on whatever happened to be showing. Twenty-six is the count
+    // above would each pass on whatever happened to be showing. Twenty-eight is the count
     // of segmented controls those three stops reach today:
     //   BUILD 22 — Engine: Configuration, Block, Head, Valvetrain Layout, Valves per
     //     Cylinder, Cam Followers, Spark Plugs per Cylinder, Friction Level, Cam Phasers,
@@ -603,9 +603,9 @@ describe('every segmented control', () => {
     //     Wideband Controller; Exhaust: Diameter.
     //   TUNE > INJECTORS 3 — the map-slot picker above every TUNE view, ECU Injector
     //     Scaling, and the ECU's Pressure Compensation.
-    //   DYNO 1 — the manifold-pressure picker.
+    //   DYNO 2 — the manifold-pressure picker and the drivetrain-loss picker.
     //   (BUILD › ENGINE also has Pistons and rods, the bottom-end picker.)
-    expect(total).toBe(27);
+    expect(total).toBe(28);
   });
 });
 
