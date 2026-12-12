@@ -1,63 +1,131 @@
-/** The first screen: what this is, and the three ways in. */
+/** The first screen: the Honda garage, then the other ways in. */
 
 import React from 'react';
 
+import { HondaToolRail } from '../components/HondaToolRail.jsx';
+import {
+  HONDA_FEATURED_ID, PHYSICS_CREDIT, hondaCards, otherEngines,
+} from '../hondaGarage.js';
 import { Button } from '../primitives/Button.jsx';
 
 import styles from './StartScreen.module.css';
 
 /**
- * The three ways in, in the order a newcomer should meet them.
- *
- * CAREER is first and is the primary action, because a customer car with a fault in it
- * is the only one of the three that tells you what you are trying to achieve: it is a
- * tuning shop of your own, with its own save, apart from SANDBOX. A sandbox
- * with no objective is the right tool once you know what you are doing and a poor place
- * to start, and the tutorial is a detour a returning player does not want.
+ * Career, sandbox and the tutorial stay reachable. They sit under the garage:
+ * a newcomer meets the Honda cars first, and a returning player can still open
+ * the shop, a blank sandbox, or the five-minute tour.
  */
 const WAYS_IN = [
-  { key: 'career', label: 'CAREER', variant: 'primary', caption: 'Run a tuning shop: customers, real faults, your reputation' },
+  { key: 'career', label: 'CAREER', variant: 'ghost', caption: 'Run a tuning shop: customers, real faults, your reputation' },
   { key: 'sandbox', label: 'SANDBOX', variant: 'ghost', caption: 'Build and tune anything, no objectives' },
-  { key: 'tutorial', label: 'TUTORIAL', variant: 'quiet', caption: 'Tuning and the game, in five minutes' },
+  { key: 'tutorial', label: 'TUTORIAL', variant: 'ghost', caption: 'Tuning and the game, in five minutes' },
 ];
 
 /**
  * @param {object} props
  * @param {() => void} props.onCareer open the shop
- * @param {() => void} props.onStart open the sandbox
+ * @param {() => void} props.onStart open the sandbox with no engine chosen
  * @param {() => void} props.onTutorial
+ * @param {(presetId: string, tab: string, section: string) => void} [props.onLaunch]
+ *   load that preset and open the screen
  * @param {string} props.version
  * @param {React.ReactNode} [props.dial] decorative dial mark
  * @returns {React.ReactElement}
  */
-export function StartScreen({ onCareer, onStart, onTutorial, version, dial }) {
+export function StartScreen({ onCareer, onStart, onTutorial, onLaunch = () => {}, version, dial }) {
   const handlers = { career: onCareer, sandbox: onStart, tutorial: onTutorial };
+  const cards = hondaCards();
+  const others = otherEngines();
   return (
     <div className={styles.screen}>
+      <div className={styles.stripe} aria-hidden="true" />
       <div className={styles.glow} aria-hidden="true" />
       <div className={styles.inner}>
-        {dial && <div className={styles.dial}>{dial}</div>}
-        <div className={styles.eyebrow}>CARIBOU TUNING</div>
-        <h1 className={styles.title}>Engine Management Sandbox</h1>
-        <p className={styles.blurb}>
-          Design an engine. Tune it. Log it. Improve it. A free-tune sandbox built to
-          teach real engine management, not just move sliders.
-        </p>
-        <div className={styles.actions}>
-          {WAYS_IN.map((way) => (
-            <div key={way.key} className={styles.way}>
-              <Button
-                size="lg"
-                block
-                variant={/** @type {'primary'|'ghost'|'quiet'} */ (way.variant)}
-                onClick={handlers[way.key]}
-              >
-                {way.label}
-              </Button>
-              <div className={styles.caption}>{way.caption}</div>
+        <header className={styles.mast}>
+          <div className={styles.wordmark}>
+            {dial && <div className={styles.dial}>{dial}</div>}
+            <div>
+              <div className={styles.eyebrow}>HONDA</div>
+              <h1 className={styles.title}>ECU Lab</h1>
             </div>
-          ))}
-        </div>
+          </div>
+          <p className={styles.blurb}>
+            Type R tuning garage. Launch a Honda, set the VTEC crossover and the VTC
+            cam, read a real log, and save the tune.
+          </p>
+        </header>
+
+        <section className={styles.section} aria-labelledby="honda-garage">
+          <h2 className={styles.sectionLabel} id="honda-garage">Honda Garage</h2>
+          <div className={styles.grid}>
+            {cards.map((card) => {
+              const featured = card.id === HONDA_FEATURED_ID;
+              const hp = card.preset.factory.crankHp;
+              const litres = card.preset.factory.displacementL.toFixed(1);
+              return (
+                <button
+                  key={card.id}
+                  type="button"
+                  className={styles.card}
+                  data-featured={featured ? 'true' : 'false'}
+                  aria-label={`Launch ${card.short}`}
+                  onClick={() => onLaunch(card.id, 'build', 'engine')}
+                >
+                  {featured && <span className={styles.launch}>Launch</span>}
+                  <span className={styles.name}>{card.short}</span>
+                  <span className={styles.spec}>
+                    {litres} L · {hp} hp{card.preset.induction.turboOn ? ' · turbo' : ''}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+
+        <section className={styles.section} aria-labelledby="honda-tools">
+          <h2 className={styles.sectionLabel} id="honda-tools">Honda tools</h2>
+          <p className={styles.toolLead}>Each one opens on the DC5.</p>
+          <HondaToolRail
+            launchCar="DC5"
+            onOpen={(tool) => onLaunch(HONDA_FEATURED_ID, tool.tab, tool.section)}
+          />
+        </section>
+
+        <section className={styles.section} aria-labelledby="also-in-the-lab">
+          <h2 className={styles.quietLabel} id="also-in-the-lab">Also in the lab</h2>
+          <div className={styles.actions}>
+            {WAYS_IN.map((way) => (
+              <div key={way.key} className={styles.way}>
+                <Button
+                  size="lg"
+                  block
+                  variant={/** @type {'primary'|'ghost'|'quiet'} */ (way.variant)}
+                  onClick={handlers[way.key]}
+                >
+                  {way.label}
+                </Button>
+                <div className={styles.caption}>{way.caption}</div>
+              </div>
+            ))}
+          </div>
+          <details className={styles.others}>
+            <summary>Other engines ({others.length})</summary>
+            <div className={styles.otherList}>
+              {others.map((p) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  className={styles.other}
+                  onClick={() => onLaunch(p.id, 'build', 'engine')}
+                >
+                  {p.name}
+                </button>
+              ))}
+            </div>
+          </details>
+        </section>
+
+        <footer className={styles.credit}>{PHYSICS_CREDIT}</footer>
         <div className={styles.version}>{version}</div>
       </div>
     </div>

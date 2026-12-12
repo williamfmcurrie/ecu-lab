@@ -135,8 +135,8 @@ function deltaHeat(delta, fullScale = 12) {
 }
 
 // The hues of T.violet and T.cyan, so the overlay reads as the app's secondary data
-// colours. Neither is near a status hue (ok ~150, warn ~39, danger 0) or the accent
-// (~213); tests/theme.test.js holds them to that.
+// colours. Neither is near a status hue (ok ~150, warn ~39, danger 0) or the Type R
+// accent (~355); tests/theme.test.js holds them to that.
 const DIFF_UP_HUE = 255;
 const DIFF_DOWN_HUE = 188;
 

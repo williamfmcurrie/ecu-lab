@@ -15,6 +15,7 @@ describe('StartScreen', () => {
       onCareer={on.onCareer ?? (() => {})}
       onStart={on.onStart ?? (() => {})}
       onTutorial={on.onTutorial ?? (() => {})}
+      onLaunch={on.onLaunch ?? (() => {})}
       version="v1.4.0"
     />,
   );
@@ -49,6 +50,24 @@ describe('StartScreen', () => {
   it('shows the build version', () => {
     start();
     expect(screen.getByText('v1.4.0')).toBeTruthy();
+  });
+
+  it('opens on the Honda garage, and a tool launches the DC5', () => {
+    const onLaunch = vi.fn();
+    start({ onLaunch });
+    expect(screen.getByRole('heading', { name: 'Honda Garage' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Launch DC5 Integra Type R' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Launch Jazz 1.4 i-VTEC' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Launch ED9 D16A9 Turbo' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Launch DC2 B18C' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Launch H22A Euro R' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Launch B18C Street Turbo' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Launch H22A Street Turbo' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Launch K20A Street Turbo' })).toBeTruthy();
+    expect(screen.getByText('Engine physics based on ECU Lab by DNiev, MIT')).toBeTruthy();
+    expect(screen.getByText(/Other engines/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'VTEC crossover on the DC5' }));
+    expect(onLaunch).toHaveBeenCalledWith('k20a-dc5', 'build', 'engine');
   });
 });
 

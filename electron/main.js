@@ -100,9 +100,9 @@ function createWindow() {
     height: 900,
     minWidth: 800,
     minHeight: 600,
-    title: 'ECU Lab',
+    title: 'Honda ECU Lab',
     // Matches the page background in index.html, so there is no white flash on launch.
-    backgroundColor: '#0a0d14',
+    backgroundColor: '#0c0c0e',
     icon: ICON,
     // Windows and Linux: hide the menu bar until Alt is pressed.
     autoHideMenuBar: true,

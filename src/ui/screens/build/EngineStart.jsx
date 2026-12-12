@@ -11,6 +11,7 @@ import React from 'react';
 
 import { PRESET_GROUPS, applyPreset } from '../../../sim/index.js';
 import { EngineSpecForm } from '../../components/EngineSpecForm.jsx';
+import { hondaFirstGroups } from '../../hondaGarage.js';
 import { Panel } from '../../primitives/Panel.jsx';
 import { ACTIONS } from '../../state/reducer.js';
 import { useBuild } from '../../state/StoreProvider.jsx';
@@ -24,19 +25,23 @@ export function EngineStart() {
   const [, dispatch] = useBuild();
   const load = (preset) => dispatch({ type: ACTIONS.APPLY_PRESET, preset: applyPreset(preset) });
   const create = (patch) => dispatch({ type: ACTIONS.APPLY_PRESET, preset: patch });
+  const groups = hondaFirstGroups(PRESET_GROUPS);
 
   return (
     <div className={styles.page} data-testid="engine-start">
-      <h2 className={styles.title}>Choose your engine</h2>
+      <h2 className={styles.title}>Honda Garage</h2>
       <p className={styles.lead}>
-        Nothing is loaded yet. Pick a prebuilt factory engine to start from its published figures,
-        or enter your own engine&apos;s specs and the simulator will build its calibration from them.
+        Nothing is loaded yet. The Honda cars are first. The other factory engines follow,
+        or enter your own specs and the simulator will build a calibration from them.
       </p>
 
       <section aria-labelledby="start-prebuilt" className={styles.section}>
         <h3 className={styles.h3} id="start-prebuilt">A prebuilt engine</h3>
-        {PRESET_GROUPS.map((g) => (
+        {groups.map((g, i) => (
           <div key={g.manufacturer} className={styles.group}>
+            {g.manufacturer !== 'Honda' && groups[i - 1]?.manufacturer === 'Honda' && (
+              <div className={styles.kicker}>Other engines</div>
+            )}
             <div className={styles.maker}>{g.manufacturer}</div>
             <div className={styles.cards}>
               {g.presets.map((p) => (

@@ -39,6 +39,16 @@ describe('SANDBOX with no engine yet', () => {
     expect(screen.getByRole('form', { name: 'Describe your engine' })).toBeTruthy();
   });
 
+  it('offers the Honda garage ahead of the other factory engines', () => {
+    launchBlank();
+    const root = screen.getByTestId('engine-start');
+    const hondaAt = root.innerHTML.indexOf('Honda Integra Type R DC5');
+    const nissanAt = root.innerHTML.indexOf('Nissan VQ35DE Rev-Up');
+    expect(hondaAt).toBeGreaterThanOrEqual(0);
+    expect(nissanAt).toBeGreaterThan(hondaAt);
+    expect(screen.getByText('Other engines')).toBeTruthy();
+  });
+
   it('starts on a prebuilt engine in one click, with that engine named in the header', () => {
     launchBlank();
     goTo(/^BUILD/i);

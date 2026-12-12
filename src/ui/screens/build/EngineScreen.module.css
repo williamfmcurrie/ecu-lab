@@ -173,3 +173,20 @@
 .ownEngine summary { cursor: pointer; font-size: var(--fs-sm); font-weight: 700; color: var(--acc-ink); }
 .ownEngine[open] summary { margin-bottom: 8px; }
 .ownLead { margin: 0 0 10px; font-size: var(--fs-xs); line-height: 1.55; color: var(--ink2); }
+
+/* VTEC / VTC, lifted out of the long architecture form on a Honda. */
+.hondaCams {
+  margin-bottom: 13px;
+  padding: 12px 13px 4px;
+  background: var(--acc-bg);
+  border: 1px solid var(--acc);
+  border-radius: var(--r-md);
+}
+
+.hondaKicker {
+  font-size: var(--fs-micro);
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--acc-ink);
+}

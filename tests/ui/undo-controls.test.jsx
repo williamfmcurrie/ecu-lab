@@ -276,11 +276,11 @@ describe('UndoControls', () => {
 
     // ...and undo gives it back. The negative regex alone would pass for ANY
     // preset restored, including the wrong one — this names the specific preset
-    // the picker loaded (the first option in the first optgroup, the Nissan
-    // group, over an untouched default store) so a restore that hands back a
-    // different preset fails here instead of slipping through.
+    // the picker loaded (the first option in the first optgroup, Honda, over an
+    // untouched default store) so a restore that hands back a different preset
+    // fails here instead of slipping through.
     expect(screen.getByTestId('build-line').textContent).not.toMatch(/^\d\.\dL /);
-    expect(screen.getByTestId('build-line').textContent).toMatch(/^Nissan VQ35DE Rev-Up /);
+    expect(screen.getByTestId('build-line').textContent).toMatch(/^Honda Jazz 1.4 i-VTEC \(L13Z1\) /);
   });
 
   it('Cmd+Z still undoes while the grid has focus (#105)', () => {
