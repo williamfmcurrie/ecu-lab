@@ -1,0 +1,106 @@
+.bay {
+  margin: 0 0 16px;
+}
+
+.cell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  min-height: 220px;
+  padding: 18px 12px 0;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 50% 12%, var(--panel3) 0%, var(--bg) 64%);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+}
+
+.stage {
+  position: relative;
+  z-index: 2;
+  width: min(500px, 96%);
+  padding-bottom: 18px;
+}
+
+.car {
+  position: relative;
+  z-index: 2;
+  display: block;
+  width: 100%;
+  height: auto;
+  transform: translateY(16px);
+  filter: drop-shadow(0 12px 16px var(--bg));
+}
+
+.bay[data-running='true'] .car {
+  animation: dyno-shake 0.12s linear infinite;
+}
+
+.rollers {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.roller {
+  position: absolute;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background:
+    repeating-linear-gradient(
+      90deg,
+      var(--line-hi) 0 5px,
+      var(--ink2) 5px 7px,
+      var(--panel3) 7px 12px
+    ),
+    linear-gradient(180deg, var(--line-hi) 0%, var(--panel3) 55%, var(--bg) 100%);
+  border: 1px solid var(--line-hi);
+  box-shadow: inset 0 2px 0 var(--ink2);
+}
+
+.rear {
+  width: 16%;
+  height: 18px;
+}
+
+.front {
+  width: 22%;
+  height: 24px;
+}
+
+.bay[data-running='true'] .roller {
+  animation: dyno-roll 0.28s linear infinite;
+}
+
+.floor {
+  width: 100%;
+  height: 20px;
+  margin-top: 2px;
+  background: linear-gradient(180deg, var(--panel2), var(--panel));
+  border-top: 1px solid var(--line);
+}
+
+.caption {
+  margin-top: 6px;
+  font-size: var(--fs-xs);
+  color: var(--ink2);
+}
+
+@keyframes dyno-roll {
+  from { filter: brightness(1); }
+  to { filter: brightness(1.18); }
+}
+
+@keyframes dyno-shake {
+  0% { transform: translateY(16px); }
+  50% { transform: translateY(16.6px); }
+  100% { transform: translateY(16px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bay[data-running='true'] .car,
+  .bay[data-running='true'] .roller { animation: none; }
+}

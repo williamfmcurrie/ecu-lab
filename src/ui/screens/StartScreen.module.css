@@ -106,9 +106,9 @@
 .card {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  align-items: flex-start;
-  padding: 12px 13px;
+  align-items: stretch;
+  padding: 0;
+  overflow: hidden;
   text-align: left;
   color: var(--ink);
   background: var(--panel);
@@ -121,19 +121,32 @@
 
 .card[data-featured='true'] {
   grid-column: 1 / -1;
-  padding: 16px 16px 14px;
-  color: var(--acc-on);
-  background: var(--acc);
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(180px, 0.85fr);
   border-color: var(--acc);
 }
 
-.card[data-featured='true']:hover { background: var(--acc-press); border-color: var(--acc-press); }
+.card[data-featured='true']:hover { background: var(--panel2); }
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-items: flex-start;
+  padding: 12px 13px;
+}
+
+.card[data-featured='true'] .body {
+  justify-content: center;
+  padding: 16px 16px 14px;
+}
 
 .launch {
   font-size: var(--fs-micro);
   font-weight: 800;
   letter-spacing: 0.18em;
   text-transform: uppercase;
+  color: var(--acc-ink);
 }
 
 .name { font-size: var(--fs-md); font-weight: 800; }
@@ -149,8 +162,10 @@
   white-space: nowrap;
 }
 
-.card[data-featured='true'] .spec { color: var(--acc-on); }
-.card[data-featured='true'] .train { color: var(--acc-on); }
+.forza {
+  font-size: var(--fs-xs);
+  color: var(--ink2);
+}
 
 .actions {
   display: flex;
@@ -207,6 +222,10 @@
 /* From the small-tablet breakpoint up the three ways sit in a row.
    560px is the project's one breakpoint — see the note beside the scale in
    tokens.css. Kept in sync by hand with TutorialScreen.module.css. */
+@media (max-width: 559px) {
+  .card[data-featured='true'] { grid-template-columns: 1fr; }
+}
+
 @media (min-width: 560px) {
   .title { font-size: 40px; }
   .actions { flex-direction: row; max-width: none; align-items: flex-start; }
