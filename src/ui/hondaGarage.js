@@ -19,6 +19,8 @@ export const HONDA_CARD_ORDER = [
   { id: 'b18c-turbo', short: 'B18C Street Turbo' },
   { id: 'h22a-turbo', short: 'H22A Street Turbo' },
   { id: 'k20a-turbo', short: 'K20A Street Turbo' },
+  { id: 'b18c-db8', short: 'DB8 B18C GSR' },
+  { id: 'h22a-eg6', short: 'EG6 H2B' },
 ];
 
 /**

@@ -64,6 +64,8 @@ describe('StartScreen', () => {
     expect(screen.getByRole('button', { name: 'Launch B18C Street Turbo' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Launch H22A Street Turbo' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Launch K20A Street Turbo' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Launch DB8 B18C GSR' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Launch EG6 H2B' })).toBeTruthy();
     expect(screen.getByText('Engine physics based on ECU Lab by DNiev, MIT')).toBeTruthy();
     expect(screen.getByText(/Other engines/)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'VTEC crossover on the DC5' }));

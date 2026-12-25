@@ -57,6 +57,8 @@ against the model by `tests/accuracy-claims.test.js`; the rated figures are the 
 | Honda H22A Street Turbo | 275 hp / 250 lb-ft | 276 hp / 255 lb-ft | 7100 / 6900 | 0.830 | 20.1° | 0.490 | 10.0 | 803 | 72 | 20.1 |
 | Honda Integra Type R DC5 (K20A, modified) | 234 hp / 159 lb-ft | 233 hp / 159 lb-ft | 8800 / 8600 | 0.874 | 27.6° | 0.450 | 10.4 | 733 | 76 | 13.5 |
 | Honda K20A Street Turbo | 291 hp / 248 lb-ft | 291 hp / 248 lb-ft | 8100 / 7900 | 0.830 | 21.5° | 0.483 | 10.2 | 795 | 78 | 21.1 |
+| Honda Integra GSR DB8 (B18C1) | 174 hp / 128 lb-ft | 171 hp / 133 lb-ft | 7600 / 7600 | 0.874 | 25.5° | 0.457 | 10.2 | 748 | 70 | 12.6 |
+| Honda Civic EG6 H2B (H22A) | 194 hp / 158 lb-ft | 194 hp / 158 lb-ft | 7400 / 7300 | 0.874 | 26.8° | 0.454 | 10.3 | 740 | 72 | 12.5 |
 
 Each engine's one fitted input is its cam duration, set where peak power lands on the
 rating; torque and the peak speeds are predictions. The cams were refitted after the

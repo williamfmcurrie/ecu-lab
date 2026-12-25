@@ -8,6 +8,9 @@ export function disposeObject(root) {
   if (!root) return;
   root.traverse((node) => {
     const mesh = /** @type {import('three').Mesh} */ (node);
+    // Cached GLTF clones share geometry and materials with the loader cache.
+    // Disposing those would blank the next preset swap.
+    if (mesh.userData?.cachedAsset || node.userData?.cachedAsset) return;
     if (mesh.geometry) mesh.geometry.dispose();
     const material = mesh.material;
     if (!material) return;

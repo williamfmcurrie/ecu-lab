@@ -8,9 +8,11 @@ import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 
 import { scene3d } from '../theme.js';
+import { makeBannerMesh } from './banner.js';
 import { buildCar } from './carMesh.js';
 import { chassisFor } from './chassis.js';
 import { disposeObject, disposeRenderer } from './dispose.js';
+import { loadCar } from './loadCar.js';
 import { addStudioLights, applyStudioEnvironment, createStageRenderer, fitRenderer } from './renderer.js';
 import { canUseWebGL } from './webgl.js';
 
@@ -63,9 +65,27 @@ export function GarageStage({ presetId, label }) {
     cove.position.y = 2.1;
     scene.add(cove);
 
+    const banner = makeBannerMesh(3.8, 0.95);
+    banner.position.set(0, 2.35, -6.4);
+    scene.add(banner);
+
     let car = buildCar(specRef.current);
     scene.add(car.group);
     let builtId = specRef.current.id;
+    let loadGen = 0;
+
+    const swapCar = (spec) => {
+      const gen = ++loadGen;
+      loadCar(spec).then((next) => {
+        if (gen !== loadGen) return;
+        scene.remove(car.group);
+        disposeObject(car.group);
+        car = next;
+        scene.add(car.group);
+        builtId = spec.id;
+      });
+    };
+    swapCar(specRef.current);
 
     const orbit = { yaw: 0.85, pitch: 0.18, dragging: false, lastX: 0, lastY: 0, auto: true };
     const onDown = (e) => {
@@ -100,14 +120,11 @@ export function GarageStage({ presetId, label }) {
       last = now;
       const spec = specRef.current;
       if (spec.id !== builtId) {
-        scene.remove(car.group);
-        disposeObject(car.group);
-        car = buildCar(spec);
-        scene.add(car.group);
         builtId = spec.id;
+        swapCar(spec);
       }
       if (orbit.auto) orbit.yaw += dt * 0.28;
-      const radius = 5.2;
+      const radius = 7.4;
       camera.position.set(
         Math.sin(orbit.yaw) * radius,
         0.95 + orbit.pitch * 2.2,
@@ -120,6 +137,7 @@ export function GarageStage({ presetId, label }) {
     raf = requestAnimationFrame(tick);
 
     return () => {
+      loadGen += 1;
       cancelAnimationFrame(raf);
       ro?.disconnect();
       canvas.removeEventListener('pointerdown', onDown);

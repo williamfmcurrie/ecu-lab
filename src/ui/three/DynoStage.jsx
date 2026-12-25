@@ -8,18 +8,20 @@ import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 
 import { scene3d } from '../theme.js';
-import { buildCar, buildDynoRollers } from './carMesh.js';
+import { buildCar } from './carMesh.js';
 import { chassisFor } from './chassis.js';
 import { disposeObject, disposeRenderer } from './dispose.js';
+import { buildDynoBay } from './dynoBay.js';
+import { loadCar } from './loadCar.js';
 import { addStudioLights, applyStudioEnvironment, createStageRenderer, fitRenderer } from './renderer.js';
 import { canUseWebGL } from './webgl.js';
 
 import styles from './DynoStage.module.css';
 
 const CAMERAS = [
-  { id: 'three-quarter', label: '3/4', yaw: 0.85, pitch: 0.32, radius: 6.4 },
-  { id: 'side', label: 'SIDE', yaw: 1.57, pitch: 0.18, radius: 6.0 },
-  { id: 'rear', label: 'REAR', yaw: 3.05, pitch: 0.22, radius: 5.6 },
+  { id: 'three-quarter', label: '3/4', yaw: 0.72, pitch: 0.26, radius: 6.6 },
+  { id: 'side', label: 'SIDE', yaw: 1.57, pitch: 0.16, radius: 6.2 },
+  { id: 'rear', label: 'REAR', yaw: 3.05, pitch: 0.2, radius: 5.8 },
 ];
 
 /**
@@ -59,42 +61,9 @@ export function DynoStage({
     scene.background = new THREE.Color(scene3d.dynoWall);
     const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 40);
     const disposeEnv = applyStudioEnvironment(renderer, scene);
-    addStudioLights(scene, { sky: scene3d.workshopLamp, ground: scene3d.dynoFloor, key: scene3d.workshopLamp });
+    addStudioLights(scene, { sky: scene3d.workshopLamp, ground: scene3d.epoxy, key: scene3d.ledStrip });
 
-    const floor = new THREE.Mesh(
-      new THREE.PlaneGeometry(16, 16),
-      new THREE.MeshStandardMaterial({ color: new THREE.Color(scene3d.concrete), roughness: 0.88, metalness: 0.04 }),
-    );
-    floor.rotation.x = -Math.PI / 2;
-    floor.receiveShadow = true;
-    scene.add(floor);
-
-    const pit = new THREE.Mesh(
-      new THREE.BoxGeometry(3.4, 0.18, 1.4),
-      new THREE.MeshStandardMaterial({ color: new THREE.Color(scene3d.dynoPit), roughness: 0.6 }),
-    );
-    pit.position.set(0, -0.02, 0);
-    scene.add(pit);
-
-    const wall = new THREE.Mesh(
-      new THREE.PlaneGeometry(16, 6),
-      new THREE.MeshStandardMaterial({ color: new THREE.Color(scene3d.dynoWall), roughness: 0.9 }),
-    );
-    wall.position.set(0, 3, -6);
-    scene.add(wall);
-
-    for (const x of [-2.4, 2.4]) {
-      const lamp = new THREE.Mesh(
-        new THREE.BoxGeometry(1.4, 0.06, 0.3),
-        new THREE.MeshStandardMaterial({
-          color: new THREE.Color(scene3d.workshopLamp),
-          emissive: new THREE.Color(scene3d.workshopLamp),
-          emissiveIntensity: 0.9,
-        }),
-      );
-      lamp.position.set(x, 3.4, 0.4);
-      scene.add(lamp);
-    }
+    const bay = buildDynoBay(scene);
 
     const specNow = () => chassisFor({
       presetId: live.current.presetId, bodyIdx: live.current.bodyIdx,
@@ -104,11 +73,26 @@ export function DynoStage({
     let spec = specNow();
     let car = buildCar(spec);
     scene.add(car.group);
-    let rollers = placeRollers(scene, spec);
-    let straps = placeStraps(scene, spec);
+    bay.placeFor(spec, car.drivenZ, car.wheelRadius);
     let flames = makeFlames();
     scene.add(flames);
     let builtKey = keyOf(spec);
+    let loadGen = 0;
+
+    const swapCar = (nextSpec) => {
+      const gen = ++loadGen;
+      loadCar(nextSpec).then((next) => {
+        if (gen !== loadGen) return;
+        scene.remove(car.group);
+        disposeObject(car.group);
+        car = next;
+        scene.add(car.group);
+        const box = new THREE.Box3().setFromObject(car.group);
+        bay.placeFor(nextSpec, car.drivenZ, car.wheelRadius, box.max.z);
+        builtKey = keyOf(nextSpec);
+      });
+    };
+    swapCar(spec);
 
     const resize = () => fitRenderer(canvas, renderer, camera);
     resize();
@@ -123,19 +107,9 @@ export function DynoStage({
       last = now;
       const s = live.current;
       spec = specNow();
-      const nextKey = keyOf(spec);
-      if (nextKey !== builtKey) {
-        scene.remove(car.group);
-        disposeObject(car.group);
-        scene.remove(rollers.group);
-        disposeObject(rollers.group);
-        scene.remove(straps);
-        disposeObject(straps);
-        car = buildCar(spec);
-        scene.add(car.group);
-        rollers = placeRollers(scene, spec);
-        straps = placeStraps(scene, spec);
-        builtKey = nextKey;
+      if (keyOf(spec) !== builtKey) {
+        builtKey = keyOf(spec);
+        swapCar(spec);
       }
 
       const wheelRpm = s.running
@@ -144,40 +118,46 @@ export function DynoStage({
       const omega = (wheelRpm * Math.PI * 2) / 60;
       wheelAngle += omega * dt;
       for (const spinner of car.spinners) spinner.rotation.x = wheelAngle;
-      const rollerOmega = omega * (car.wheelRadius / 0.11);
-      for (const roller of rollers.rollers) roller.rotation.y = rollerOmega * (now / 1000);
+      const rollers = bay.getRollers();
+      const rollerR = rollers[0]?.geometry?.parameters?.radius ?? 0.12;
+      const rollerOmega = omega * (car.wheelRadius / rollerR);
+      for (const roller of rollers) roller.rotation.y = rollerOmega * (now / 1000);
+
+      bay.fanBlades.rotation.z += dt * (s.running ? 18 : 4);
 
       const load = s.running ? Math.min(1, s.loadKpa / 100) : 0;
-      const squat = s.running && s.phase === 'sweep' ? 0.035 * load : 0;
+      const squat = s.running && s.phase === 'sweep' ? 0.03 * load : 0;
       const vibe = s.running ? Math.sin(now * 0.06) * (0.002 + (s.rpm / 9000) * 0.006) : 0;
       const recoil = s.phase === 'spooldown' ? -0.02 : 0;
       car.body.rotation.x = squat + recoil;
       car.body.position.y = vibe;
-      car.group.position.y = 0.12;
+      const roller = bay.getRollers()[0];
+      const rollerTop = roller ? roller.position.y + (roller.userData.radius ?? 0.12) : 0.12;
+      car.group.position.y = rollerTop;
 
       const limiter = s.running && s.rpm > s.redline * 0.97;
       const overrun = s.phase === 'spooldown';
       flames.visible = limiter || overrun;
       if (flames.visible) {
         flames.position.copy(car.exhaust);
-        flames.position.y += 0.11;
+        car.group.localToWorld(flames.position);
         flames.scale.setScalar(0.7 + Math.random() * 0.6);
-        flames.rotation.z = Math.random() * 0.4;
       }
 
       const view = CAMERAS[camRef.current] || CAMERAS[0];
       camera.position.set(
         Math.sin(view.yaw) * view.radius,
-        1.05 + view.pitch * 2.0,
+        1.15 + view.pitch * 2.1,
         Math.cos(view.yaw) * view.radius,
       );
-      camera.lookAt(0, 0.55, 0);
+      camera.lookAt(0, 0.7, -0.4);
       renderer.render(scene, camera);
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
 
     return () => {
+      loadGen += 1;
       cancelAnimationFrame(raf);
       ro?.disconnect();
       disposeObject(scene);
@@ -212,42 +192,7 @@ export function DynoStage({
 
 /** @param {import('./chassis.js').ChassisSpec} spec */
 function keyOf(spec) {
-  return `${spec.id}|${spec.paint}|${spec.fmic}|${spec.drive}`;
-}
-
-/**
- * @param {THREE.Scene} scene
- * @param {import('./chassis.js').ChassisSpec} spec
- */
-function placeRollers(scene, spec) {
-  const z = spec.drive === 'rwd' ? -spec.wheelbase * 0.5 : spec.wheelbase * 0.5;
-  const built = buildDynoRollers(z, spec.track);
-  if (spec.drive === 'awd') {
-    const rear = buildDynoRollers(-spec.wheelbase * 0.5, spec.track);
-    built.group.add(rear.group);
-    built.rollers.push(...rear.rollers);
-  }
-  scene.add(built.group);
-  return built;
-}
-
-/**
- * @param {THREE.Scene} scene
- * @param {import('./chassis.js').ChassisSpec} spec
- */
-function placeStraps(scene, spec) {
-  const group = new THREE.Group();
-  const mat = new THREE.MeshStandardMaterial({ color: new THREE.Color(scene3d.strap), roughness: 0.55 });
-  for (const z of [spec.wheelbase * 0.42, -spec.wheelbase * 0.42]) {
-    for (const side of [-1, 1]) {
-      const strap = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.02, 0.7), mat);
-      strap.position.set(side * spec.track * 0.42, 0.22, z);
-      strap.rotation.x = z > 0 ? 0.5 : -0.5;
-      group.add(strap);
-    }
-  }
-  scene.add(group);
-  return group;
+  return `${spec.id}|${spec.family}|${spec.drive}`;
 }
 
 function makeFlames() {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { chassisFor, HONDA_CHASSIS_IDS } from '../../src/ui/three/chassis.js';
+import { chassisFor, glbFileFor, HONDA_CHASSIS_IDS } from '../../src/ui/three/chassis.js';
 import { canUseWebGL } from '../../src/ui/three/webgl.js';
 
 describe('3D chassis mapping', () => {
@@ -12,7 +12,11 @@ describe('3D chassis mapping', () => {
     const dc2 = chassisFor({ presetId: 'b18c-dc2' });
     const accord = chassisFor({ presetId: 'h22a-euror' });
 
-    expect(HONDA_CHASSIS_IDS).toHaveLength(8);
+    expect(HONDA_CHASSIS_IDS).toHaveLength(10);
+    expect(chassisFor({ presetId: 'h22a-eg6' }).family).toBe('eg6');
+    expect(chassisFor({ presetId: 'd16a9-ed9' }).family).toBe('crx');
+    expect(chassisFor({ presetId: 'b18c-db8' }).family).toBe('db8');
+    expect(chassisFor({ presetId: 'b18c-turbo' }).family).toBe('dc2');
     expect(dc5.family).toBe('dc5');
     expect(dc5.wing).toBe(true);
     expect(dc5.fmic).toBe(false);
@@ -29,6 +33,14 @@ describe('3D chassis mapping', () => {
     expect(accord.doors).toBe(4);
     expect(chassisFor({ presetId: 'b18c-turbo' }).fmic).toBe(true);
     expect(chassisFor({ presetId: 'h22a-turbo' }).fmic).toBe(true);
+    expect(glbFileFor('dc5')).toBe('dc5-acura-rsx-2004.glb');
+    expect(glbFileFor('dc2')).toBe('dc2-integra-wheelclickers.glb');
+    expect(glbFileFor('jazz')).toBe('jazz-fit-gk3-2016.glb');
+    expect(glbFileFor('accord')).toBe('accord-euror-cl7.glb');
+    expect(glbFileFor('crx')).toBe('alt-civic-eg6-hatch.glb');
+    expect(glbFileFor('db8')).toBe('alt-integra-db8-4door.glb');
+    expect(glbFileFor('eg6')).toBe('alt-civic-eg6-hatch.glb');
+    expect(glbFileFor('coupe')).toBeNull();
   });
 
   it('falls back to a sports chassis for a non-Honda engine', () => {

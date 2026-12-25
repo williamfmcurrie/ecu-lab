@@ -37,12 +37,12 @@ function pullFor(preset) {
 
 describe('preset data integrity', () => {
   it('ships the catalogue, Hondas included', () => {
-    expect(S.ENGINE_PRESETS).toHaveLength(21);
+    expect(S.ENGINE_PRESETS).toHaveLength(23);
     expect(S.ENGINE_PRESETS.map((p) => p.id)).toEqual([
       'vq35de-revup', 'vq35hr', 'n54', 'b58-m0', 'b58-m1', 'ea888-gti', 'ea888-r',
       'ls1', 'ls6', 'lq4', 'lm7', 'lr4', 'hemi-392',
       'l13z1-jazz', 'd16a9-ed9', 'b18c-dc2', 'b18c-turbo', 'h22a-euror', 'h22a-turbo',
-      'k20a-dc5', 'k20a-turbo',
+      'k20a-dc5', 'k20a-turbo', 'b18c-db8', 'h22a-eg6',
     ]);
   });
 

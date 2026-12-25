@@ -66,11 +66,23 @@ const HONDA = {
     length: 4.38, width: 1.70, height: 1.32, wheelbase: 2.57, track: 1.47,
     wheelRadius: 0.30, rideHeight: 0.12, caliper: scene3d.caliper,
   },
+  'b18c-db8': {
+    family: 'db8', silhouette: 'saloon', paint: scene3d.championshipWhite,
+    turbo: false, wing: true, fmic: false, bigExhaust: false, doors: 4,
+    length: 4.38, width: 1.70, height: 1.34, wheelbase: 2.57, track: 1.47,
+    wheelRadius: 0.30, rideHeight: 0.13, caliper: scene3d.caliper,
+  },
   'h22a-euror': {
     family: 'accord', silhouette: 'saloon', paint: scene3d.milanoRed,
     turbo: false, wing: false, fmic: false, bigExhaust: false, doors: 4,
     length: 4.67, width: 1.76, height: 1.45, wheelbase: 2.67, track: 1.50,
     wheelRadius: 0.31, rideHeight: 0.14, caliper: scene3d.caliper,
+  },
+  'h22a-eg6': {
+    family: 'eg6', silhouette: 'wedge', paint: scene3d.newFormulaRed,
+    turbo: false, wing: false, fmic: false, bigExhaust: false, doors: 2,
+    length: 4.07, width: 1.70, height: 1.30, wheelbase: 2.57, track: 1.47,
+    wheelRadius: 0.29, rideHeight: 0.13, caliper: scene3d.caliperDark,
   },
   'h22a-turbo': {
     family: 'accord', silhouette: 'saloon', paint: scene3d.nighthawkBlack,
@@ -87,6 +99,8 @@ const BODIES = {
   dc2: HONDA['b18c-dc2'],
   dc5: HONDA['k20a-dc5'],
   prelude: HONDA['h22a-euror'],
+  db8: HONDA['b18c-db8'],
+  eg6: HONDA['h22a-eg6'],
   coupe: {
     family: 'coupe', silhouette: 'coupe', paint: scene3d.fallbackPaint,
     turbo: false, wing: false, fmic: false, bigExhaust: false, doors: 2,
@@ -141,7 +155,12 @@ export function chassisFor(input = {}) {
   const honda = preset && HONDA[preset.id];
   const body = CAR_BODIES[input.bodyIdx ?? 0];
   const fromBody = body ? BODIES[body.body] : BODIES.coupe;
-  const base = honda || fromBody || BODIES.coupe;
+  // The drag-strip body picker is the car on the rollers and the lane. A Honda
+  // preset only chooses the chassis when the bench car is still that preset's body.
+  const hondaBodies = new Set(['jazz', 'crx', 'dc2', 'dc5', 'prelude', 'db8', 'eg6']);
+  const base = (body && hondaBodies.has(body.body) && fromBody)
+    ? fromBody
+    : (honda || fromBody || BODIES.coupe);
   const turbo = honda ? !!honda.turbo : !!input.turboOn;
   return {
     id: preset?.id ?? body?.body ?? 'coupe',
@@ -149,8 +168,8 @@ export function chassisFor(input = {}) {
     paint: base.paint ?? scene3d.fallbackPaint,
     turbo,
     wing: !!base.wing,
-    fmic: honda ? !!honda.fmic : turbo,
-    bigExhaust: honda ? !!honda.bigExhaust : turbo,
+    fmic: (honda && base === honda) ? !!honda.fmic : turbo,
+    bigExhaust: (honda && base === honda) ? !!honda.bigExhaust : turbo,
     doors: /** @type {2|4|5} */ (base.doors ?? 2),
     length: base.length ?? 4.4,
     width: base.width ?? 1.75,
@@ -167,3 +186,19 @@ export function chassisFor(input = {}) {
 
 /** Every Honda garage preset id, in garage order. */
 export const HONDA_CHASSIS_IDS = Object.keys(HONDA);
+
+/**
+ * Bundled GLB for a chassis family, or null when the procedural fallback should draw.
+ * @param {string} family
+ * @returns {string|null}
+ */
+export function glbFileFor(family) {
+  if (family === 'dc5') return 'dc5-acura-rsx-2004.glb';
+  if (family === 'dc2') return 'dc2-integra-wheelclickers.glb';
+  if (family === 'jazz') return 'jazz-fit-gk3-2016.glb';
+  if (family === 'accord') return 'accord-euror-cl7.glb';
+  if (family === 'crx') return 'alt-civic-eg6-hatch.glb';
+  if (family === 'db8') return 'alt-integra-db8-4door.glb';
+  if (family === 'eg6') return 'alt-civic-eg6-hatch.glb';
+  return null;
+}

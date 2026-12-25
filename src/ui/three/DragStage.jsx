@@ -12,6 +12,7 @@ import { scene3d } from '../theme.js';
 import { buildCar } from './carMesh.js';
 import { chassisFor } from './chassis.js';
 import { disposeObject, disposeRenderer } from './dispose.js';
+import { loadCar } from './loadCar.js';
 import { addStudioLights, applyStudioEnvironment, createStageRenderer, fitRenderer } from './renderer.js';
 import { canUseWebGL } from './webgl.js';
 
@@ -116,7 +117,20 @@ export function DragStage({
     let spec = specNow();
     let car = buildCar(spec);
     scene.add(car.group);
-    let builtKey = `${spec.id}|${spec.fmic}`;
+    let builtKey = `${spec.id}|${spec.family}`;
+    let loadGen = 0;
+    const swapCar = (nextSpec) => {
+      const gen = ++loadGen;
+      loadCar(nextSpec).then((next) => {
+        if (gen !== loadGen) return;
+        scene.remove(car.group);
+        disposeObject(car.group);
+        car = next;
+        scene.add(car.group);
+        builtKey = `${nextSpec.id}|${nextSpec.family}`;
+      });
+    };
+    swapCar(spec);
 
     const smoke = makeSmoke();
     scene.add(smoke.points);
@@ -138,13 +152,10 @@ export function DragStage({
       last = now;
       const s = live.current;
       spec = specNow();
-      const nextKey = `${spec.id}|${spec.fmic}`;
+      const nextKey = `${spec.id}|${spec.family}`;
       if (nextKey !== builtKey) {
-        scene.remove(car.group);
-        disposeObject(car.group);
-        car = buildCar(spec);
-        scene.add(car.group);
         builtKey = nextKey;
+        swapCar(spec);
       }
 
       const radius = Math.max(0.22, (s.tireDiameterIn * 0.0254) / 2);
@@ -180,6 +191,7 @@ export function DragStage({
     raf = requestAnimationFrame(tick);
 
     return () => {
+      loadGen += 1;
       cancelAnimationFrame(raf);
       ro?.disconnect();
       disposeObject(scene);

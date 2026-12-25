@@ -972,6 +972,70 @@ export const ENGINE_PRESETS = [
       gears: [3.266, 2.130, 1.517, 1.212, 0.972, 0.780], gearCount: 6, finalDrive: 4.764, tireDiameterIn: 25,
     }),
   },
+  {
+    id: 'b18c-db8',
+    name: 'Honda Integra GSR DB8 (B18C1)',
+    manufacturer: 'Honda',
+    years: '1994-2001',
+    blurb: 'USDM DB8 Integra GSR, the 4-door B18C1. 1,797 cc, 10.0:1, DOHC VTEC. The GSR high lobe comes in near 4,400 rpm, earlier than the DC2 Type R. No cam phaser. About 170 hp on USDM 91 AKI, nearer 174 on the fuel nearest UK 99 RON. The real limiter is about 8,000 rpm; this model runs to 8,300 so the high lobe can roll off after the peak. 5-speed, front-drive, about 1,200 kg with a driver.',
+    factory: {
+      crankHp: 174, crankHpRpm: 7600,
+      crankTq: 128, crankTqRpm: 6200,
+      displacementL: 1.797,
+    },
+    engine: {
+      configuration: 'I4',
+      bore: 81.0, stroke: 87.2,
+      compression: 10.0,
+      blockMaterial: 'Aluminum', headMaterial: 'Aluminum', injection: 'port',
+      valvetrain: 'dohc', valvesPerCyl: 4, follower: 'roller',
+      intakeValveMm: 33,
+      camDuration: 214,
+      vtec: { highCamDuration: 252, crossoverRpm: 4400 },
+      springRate: 72,
+      // Real GSR limiter is about 8,000 rpm. The shared VE curve is still flat there,
+      // so the limiter sits at 8,300 — the same reason the DC2 Type R runs to 8,800.
+      redline: 8300,
+    },
+    induction: { turboOn: false, turbineIdx: 1, compressorIdx: 1, boost: RPM.map(() => 0) },
+    parts: { injectorIdx: 0, exhaustDiaIdx: 0, octaneIdx: 1 },
+    mods: { intake: false, exhaust: false, headers: false, intercooler: false },
+    // USDM GSR YS1: 3.230, 1.900, 1.360, 1.034, 0.787, final 4.400.
+    car: hondaCar('db8', {
+      gears: [3.230, 1.900, 1.360, 1.034, 0.787], gearCount: 5, finalDrive: 4.400, tireDiameterIn: 24,
+    }),
+  },
+  {
+    id: 'h22a-eg6',
+    name: 'Honda Civic EG6 H2B (H22A)',
+    manufacturer: 'Honda',
+    years: '1991-1995',
+    blurb: '1991-shape EG6 Civic hatch with an H22A and an Integra B-series H2B gearbox. Same 2,157 cc, 11.0:1 DOHC VTEC as the Euro R, in a lighter shell. The H2B box is the close-ratio S80: 3.230, 2.105, 1.458, 1.107, 0.848, 4.400 final. About 194 hp on the fuel nearest UK 99 RON. Front-drive, about 1,040 kg with a driver.',
+    factory: {
+      crankHp: 194, crankHpRpm: 7400,
+      crankTq: 158, crankTqRpm: 5400,
+      displacementL: 2.157,
+    },
+    engine: {
+      configuration: 'I4',
+      bore: 87.0, stroke: 90.7,
+      compression: 11.0,
+      blockMaterial: 'Aluminum', headMaterial: 'Aluminum', injection: 'port',
+      valvetrain: 'dohc', valvesPerCyl: 4, follower: 'roller',
+      intakeValveMm: 35,
+      camDuration: 212,
+      vtec: { highCamDuration: 242, crossoverRpm: 5300 },
+      springRate: 68,
+      redline: 8000,
+    },
+    induction: { turboOn: false, turbineIdx: 1, compressorIdx: 1, boost: RPM.map(() => 0) },
+    parts: { injectorIdx: 1, exhaustDiaIdx: 1, octaneIdx: 1 },
+    mods: { intake: false, exhaust: false, headers: false, intercooler: false },
+    car: hondaCar('eg6', {
+      gears: [3.230, 2.105, 1.458, 1.107, 0.848], gearCount: 5, finalDrive: 4.400, tireDiameterIn: 24,
+      gripIdx: 1,
+    }),
+  },
 ];
 
 /**

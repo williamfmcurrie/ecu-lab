@@ -282,6 +282,19 @@ export const scene3d = Object.freeze({
   spark: '#fff1c2',
   smoke: '#c5ced6',
   shadow: '#050608',
+  hazard: '#e0b000',
+  hazardDark: '#1a1a1a',
+  epoxy: '#1c1e22',
+  diamond: '#2a2d33',
+  toolChest: '#b4232a',
+  laptopCart: '#3a3f46',
+  ledStrip: '#f4f7ff',
+  acoustic: '#22252b',
+  hose: '#2c3036',
+  strapRed: '#c4121a',
+  fanShroud: '#4a5058',
+  bannerCarbon: '#121418',
+  knurl: '#9aa3ad',
 });
 
 /**
