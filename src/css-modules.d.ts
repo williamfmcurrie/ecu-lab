@@ -10,3 +10,9 @@ declare module '*.module.css' {
 }
 
 declare module '*.css';
+
+/** Vite `?raw` imports: the file contents as a string, used to inline the firing-order DSP. */
+declare module '*?raw' {
+  const source: string;
+  export default source;
+}

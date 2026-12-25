@@ -109,6 +109,25 @@
   text-align: right;
 }
 
+.noteEngine {
+  flex: 1;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--panel2);
+  color: var(--ink2);
+  font-size: var(--fs-xs);
+  font-weight: 800;
+  letter-spacing: 0.4px;
+  text-align: left;
+}
+
+.noteEngine[data-on='true'] {
+  border-color: var(--acc);
+  background: var(--acc-bg);
+  color: var(--acc-ink);
+}
+
 /* A verdict, so it takes a status colour: `ok` is the only good outcome, and both
    failures are things the player can act on rather than errors. */
 .audioStatus {

@@ -37,6 +37,11 @@ import {
   createPulseExhaust, setPulseExhaustGeometry, schedulePulseExhaust,
   tonePulseExhaust, silencePulseExhaust, wakePulseExhaust,
 } from './pulseExhaust.js';
+import { createFiringOrderHost } from './firingOrderHost.js';
+import {
+  NOTE_ENGINE_FIRING_ORDER, NOTE_ENGINE_PULSE, resolveNoteEngine, sanitizeDrive,
+  sanitizeHardware,
+} from './firingOrderMap.js';
 
 /**
  * How hard the limiter's output drives the saturation stage. The reference's make-up gain
@@ -251,11 +256,24 @@ export function createEngineAudio(ctx) {
   graph.exhaustGain.connect(master);
   graph.exhaust.out.connect(graph.exhaustGain);
 
+  // firing-order, when it is running, is the engine note. It feeds the same
+  // limiter as the pulse exhaust so the player's volume and the output stage
+  // stay one path. Gain starts at 0: the pulse exhaust is the note until the
+  // worklet (or its ScriptProcessor fallback) reports ready.
+  const firingGain = ctx.createGain(); firingGain.gain.value = 0;
+  firingGain.connect(master);
+
   return Object.assign(graph, {
     ctx, limiter, outGain, softClip, satOut, master,
     indG, indFilt, whistle, whistleG, bladeFilt, bladeG, rushFilt, rushG,
     bovFilt, bovG, flutFilt, flutEnv, flutLfo,
     clunkFilt, clunkG, convOsc, convFilt, convG,
+    firingGain,
+    firingOrder: null,
+    firingOrderFailed: false,
+    firingOrderAttach: null,
+    preferredNoteEngine: NOTE_ENGINE_FIRING_ORDER,
+    hardwareKey: '',
     prevBoostPsi: 0,
     // Signature of the geometry last sent to the exhaust, so a build that has not changed
     // is not re-sent sixty times a second.
@@ -288,6 +306,17 @@ export function createEngineAudio(ctx) {
  * @property {boolean} intakeFitted whether an intake is fitted
  * @property {number} boostPsi current boost, for detecting a lift
  * @property {number} [volume] player-facing master volume, 1 being the tuned balance
+ * @property {string} [presetId] catalogue preset, for the firing-order voice
+ * @property {number} [displacementL]
+ * @property {number} [redline]
+ * @property {number} [compression]
+ * @property {number} [bore]
+ * @property {number} [stroke]
+ * @property {boolean} [turboOn]
+ * @property {boolean} [supercharged]
+ * @property {number} [vtecShare] 0 low lobe .. 1 high lobe
+ * @property {number} [mapKpa]
+ * @property {'firing-order'|'pulse'} [audioEngine] player-facing note engine
  */
 
 /**
@@ -323,15 +352,55 @@ export function updateEngineAudio(a, frame) {
       setPulseExhaustGeometry(a.exhaust, a.ctx, geometry, key);
     }
   }
+  if (frame.audioEngine === NOTE_ENGINE_PULSE || frame.audioEngine === NOTE_ENGINE_FIRING_ORDER) {
+    a.preferredNoteEngine = frame.audioEngine;
+  }
+  const noteEngine = resolveNoteEngine({
+    preferred: a.preferredNoteEngine,
+    firingOrderReady: Boolean(a.firingOrder && a.firingOrder.ready && !a.firingOrder.failed),
+    firingOrderFailed: Boolean(a.firingOrderFailed || (a.firingOrder && a.firingOrder.failed)),
+  });
+  const useFiringOrder = noteEngine === NOTE_ENGINE_FIRING_ORDER;
+
+  if (useFiringOrder && a.firingOrder) {
+    const hardware = sanitizeHardware({
+      presetId: frame.presetId,
+      configuration,
+      litres: frame.displacementL ?? drive.displacementL,
+      displacementL: frame.displacementL ?? drive.displacementL,
+      redline: frame.redline,
+      compression: frame.compression,
+      bore: frame.bore,
+      stroke: frame.stroke,
+      turboOn: frame.turboOn,
+      supercharged: frame.supercharged,
+    });
+    a.firingOrder.setHardware(hardware);
+    a.firingOrder.setDrive(sanitizeDrive({
+      rpm: frame.rpm,
+      throttle: load,
+      load,
+      cut,
+      cranking,
+      audible,
+      boostPsi,
+      vtecShare: frame.vtecShare,
+      volume: frame.volume ?? 1,
+      mapKpa: frame.mapKpa,
+    }));
+  }
+
   if (a.exhaust) {
     const rpm = Math.max(0, frame.rpm);
     // A CUT ENGINE IS NOT QUIET. The injectors are off but the cylinders still pump, which
     // is exactly what the rev limiter and the overrun sound like — weaker, not silent.
+    // When firing-order is the note, the pulse stream is held silent and only the
+    // knock / richness tone below still runs.
     schedulePulseExhaust(a.exhaust, a.ctx, {
       rpm,
-      level: audible ? 1 : 0,
+      level: audible && !useFiringOrder ? 1 : 0,
       load,
-      audible,
+      audible: Boolean(audible && !useFiringOrder),
       cranking,
       cut,
       evoKpa: drive.evoKpa,
@@ -343,7 +412,8 @@ export function updateEngineAudio(a, frame) {
       rpm, load, richness, knock: drive.knockLevel, knockHz: drive.knockHz, cranking, catBack, audible,
     });
   }
-  a.exhaustGain.gain.setTargetAtTime(audible ? 1 : 0, t, 0.08);
+  a.exhaustGain.gain.setTargetAtTime(audible && !useFiringOrder ? 1 : 0, t, 0.08);
+  if (a.firingGain) a.firingGain.gain.setTargetAtTime(audible && useFiringOrder ? 1 : 0, t, 0.08);
 
   // Induction noise is the sound of air being moved, so it tracks airflow directly.
   a.indG.gain.setTargetAtTime(intakeFitted && audible ? drive.inductionLevel * 0.09 : 0, t, 0.06);
@@ -503,13 +573,14 @@ export function silenceEngineAudio(a) {
     if (!node) return;
     try { node.gain.cancelScheduledValues(t); node.gain.setValueAtTime(0, t); } catch { /* noop */ }
   };
-  kill(a.master); kill(a.exhaustGain); kill(a.indG);
+  kill(a.master); kill(a.exhaustGain); kill(a.firingGain); kill(a.indG);
   kill(a.whistleG); kill(a.bladeG); kill(a.rushG); kill(a.bovG); kill(a.flutEnv);
   kill(a.clunkG); kill(a.convG);
   // Pulses already handed to the clock cannot be unscheduled, so the exhaust needs telling
   // to stop rather than just being turned down — otherwise a stopped engine keeps firing
   // for the length of the scheduling horizon.
   if (a.exhaust) silencePulseExhaust(a.exhaust, a.ctx);
+  if (a.firingOrder) a.firingOrder.silence();
   a.prevBoostPsi = 0;
 }
 
@@ -585,3 +656,37 @@ export function wakeEngineAudio(a, holdSeconds) {
   if (!a.active) scheduleSleep(a, holdSeconds + SLEEP_AFTER_S);
   return resumed;
 }
+
+/**
+ * Starts the firing-order note on this graph, if the device can run it.
+ *
+ * Safe to call more than once. Failure leaves the pulse-exhaust synth in place:
+ * `updateEngineAudio` already treats a missing or failed host as the fallback.
+ *
+ * @param {object} a the graph from {@link createEngineAudio}
+ * @returns {Promise<object|null>}
+ */
+export function attachFiringOrder(a) {
+  if (!a) return Promise.resolve(null);
+  if (a.firingOrder) return Promise.resolve(a.firingOrder);
+  if (a.firingOrderAttach) return a.firingOrderAttach;
+  a.firingOrderAttach = createFiringOrderHost(a.ctx, {
+    onFallback: () => {
+      a.firingOrderFailed = true;
+    },
+  }).then((host) => {
+    if (!host) {
+      a.firingOrderFailed = true;
+      return null;
+    }
+    try { host.out.connect(a.firingGain); } catch { /* already connected */ }
+    a.firingOrder = host;
+    return host;
+  }).catch(() => {
+    a.firingOrderFailed = true;
+    return null;
+  });
+  return a.firingOrderAttach;
+}
+
+export { NOTE_ENGINE_FIRING_ORDER, NOTE_ENGINE_PULSE };

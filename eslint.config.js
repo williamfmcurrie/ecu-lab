@@ -4,7 +4,7 @@ import reactHooks from 'eslint-plugin-react-hooks';
 
 export default [
   {
-    ignores: ['dist/**', 'release/**', 'node_modules/**', 'bot/node_modules/**', 'coverage/**', 'ECULab.jsx', 'fingerprint.report.json'],
+    ignores: ['dist/**', 'release/**', 'node_modules/**', 'bot/node_modules/**', 'coverage/**', 'ECULab.jsx', 'fingerprint.report.json', 'src/ui/audio/vendor/firing-order-dsp.js'],
   },
   js.configs.recommended,
   {
@@ -31,6 +31,11 @@ export default [
         AbortSignal: 'readonly',
         Blob: 'readonly',
         AudioWorkletNode: 'readonly',
+        AudioWorkletProcessor: 'readonly',
+        registerProcessor: 'readonly',
+        sampleRate: 'readonly',
+        isFinite: 'readonly',
+        globalThis: 'readonly',
       },
     },
     plugins: { react, 'react-hooks': reactHooks },
