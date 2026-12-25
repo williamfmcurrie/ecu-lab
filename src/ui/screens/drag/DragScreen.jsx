@@ -37,8 +37,9 @@ import { Note } from '../../primitives/Note.jsx';
 import { Panel } from '../../primitives/Panel.jsx';
 import { Seg } from '../../primitives/Seg.jsx';
 import { StatTile } from '../../primitives/StatTile.jsx';
+import { hondaCarImage } from '../../hondaGarage.js';
 import { ACTIONS } from '../../state/reducer.js';
-import { useSession, useTune } from '../../state/StoreProvider.jsx';
+import { useBuild, useSession, useTune } from '../../state/StoreProvider.jsx';
 
 import { DragStrip } from './DragStrip.jsx';
 
@@ -86,7 +87,9 @@ export function dragSignature(car, result, ecu = null) {
 export function DragScreen({ section, onToggle, result, engineDerived, onRun }) {
   const [session, dispatch] = useSession();
   const [tune] = useTune();
+  const [build] = useBuild();
   const { car, dragResult, dragRunning, dragT, treePhase, dragSetup } = session;
+  const carSrc = hondaCarImage(build.presetId);
 
   /** @param {Partial<import('../../../sim/index.js').DragCar>} patch */
   const setCar = (patch) => dispatch({
@@ -119,7 +122,7 @@ export function DragScreen({ section, onToggle, result, engineDerived, onRun }) 
         <>
           <DragStrip
             res={dragResult} tNow={dragT} running={dragRunning}
-            treePhase={treePhase} bodyIdx={car.bodyIdx}
+            treePhase={treePhase} bodyIdx={car.bodyIdx} carSrc={carSrc}
           />
 
           <Button block size="lg" onClick={onRun} disabled={dragRunning} className={styles.run}>

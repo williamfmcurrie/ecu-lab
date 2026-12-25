@@ -10,8 +10,9 @@
 import React from 'react';
 
 import { PRESET_GROUPS, applyPreset } from '../../../sim/index.js';
+import { CarThumb } from '../../components/CarThumb.jsx';
 import { EngineSpecForm } from '../../components/EngineSpecForm.jsx';
-import { hondaFirstGroups } from '../../hondaGarage.js';
+import { hondaCarImage, hondaFirstGroups } from '../../hondaGarage.js';
 import { Panel } from '../../primitives/Panel.jsx';
 import { ACTIONS } from '../../state/reducer.js';
 import { useBuild } from '../../state/StoreProvider.jsx';
@@ -44,15 +45,19 @@ export function EngineStart() {
             )}
             <div className={styles.maker}>{g.manufacturer}</div>
             <div className={styles.cards}>
-              {g.presets.map((p) => (
-                <button key={p.id} type="button" className={styles.card} onClick={() => load(p)} aria-label={`Use ${p.name}`}>
-                  <span className={styles.name}>{p.name}</span>
-                  <span className={styles.spec}>
-                    {p.factory.displacementL.toFixed(1)} L {p.engine.configuration}
-                    {p.induction.turboOn ? ' turbo' : ''} · {p.factory.crankHp} hp · {p.years}
-                  </span>
-                </button>
-              ))}
+              {g.presets.map((p) => {
+                const image = hondaCarImage(p.id);
+                return (
+                  <button key={p.id} type="button" className={styles.card} onClick={() => load(p)} aria-label={`Use ${p.name}`}>
+                    {image && <CarThumb src={image} compact />}
+                    <span className={styles.name}>{p.name}</span>
+                    <span className={styles.spec}>
+                      {p.factory.displacementL.toFixed(1)} L {p.engine.configuration}
+                      {p.induction.turboOn ? ' turbo' : ''} · {p.factory.crankHp} hp · {p.years}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
           </div>
         ))}

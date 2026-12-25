@@ -64,6 +64,9 @@ describe('StartScreen', () => {
     expect(screen.getByRole('button', { name: 'Launch B18C Street Turbo' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Launch H22A Street Turbo' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Launch K20A Street Turbo' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Launch DC5 Integra Type R' }).querySelector('img')?.getAttribute('src'))
+      .toBe('./cars/dc5.webp');
+    expect(screen.getAllByText('Forza RSX Type S').length).toBeGreaterThan(0);
     expect(screen.getByText('Engine physics based on ECU Lab by DNiev, MIT')).toBeTruthy();
     expect(screen.getByText(/Other engines/)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'VTEC crossover on the DC5' }));

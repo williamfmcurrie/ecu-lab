@@ -94,9 +94,11 @@ import { DataScreen } from './screens/dyno/DataScreen.jsx';
 import { LogCompareScreen } from './screens/dyno/LogCompareScreen.jsx';
 import { TuneFileBar } from './components/TuneFileBar.jsx';
 import { HondaToolRail } from './components/HondaToolRail.jsx';
+import { hondaCarImage, hondaDynoStaging } from './hondaGarage.js';
 import { HistoryScreen } from './screens/dyno/HistoryScreen.jsx';
 import { LogScreen } from './screens/dyno/LogScreen.jsx';
 import { EngineStart } from './screens/build/EngineStart.jsx';
+import { DynoBay } from './screens/dyno/DynoBay.jsx';
 import { ResultScreen } from './screens/dyno/ResultScreen.jsx';
 import { ScoreScreen } from './screens/dyno/ScoreScreen.jsx';
 
@@ -1862,6 +1864,15 @@ export function EcuLabApp() {
                 <Toggle label="Spray nitrous on this pull" sub={`${nitrous.shotHp} shot ${nitrous.kit} kit, inside the window on TUNE › NITROUS — the same arming switch as LIVE`}
                   checked={nitrousArmed} onChange={(v) => dispatch({ type: ACTIONS.SET_SESSION_FIELD, field: 'liveAux', value: { ...liveAux, nitrous: v } })} />
               </div>
+            )}
+
+            {hondaCarImage(presetId) && (
+              <DynoBay
+                src={hondaCarImage(presetId)}
+                label={presetById(presetId)?.name ?? 'Honda'}
+                running={running}
+                staging={hondaDynoStaging(presetId)}
+              />
             )}
 
             <div style={{ margin: '14px 0' }}><Tach rpm={running || result ? currentRpm : 1500} cylinders={engineDerived.cyl} running={running} fullScaleRpm={tachFullScaleRpm} /></div>

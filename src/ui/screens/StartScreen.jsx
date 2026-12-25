@@ -3,6 +3,7 @@
 import React from 'react';
 
 import { hondaValveTrain } from '../camCopy.js';
+import { CarThumb } from '../components/CarThumb.jsx';
 import { HondaToolRail } from '../components/HondaToolRail.jsx';
 import {
   HONDA_FEATURED_ID, PHYSICS_CREDIT, hondaCards, otherEngines,
@@ -73,12 +74,16 @@ export function StartScreen({ onCareer, onStart, onTutorial, onLaunch = () => {}
                   aria-label={`Launch ${card.short}`}
                   onClick={() => onLaunch(card.id, 'build', 'engine')}
                 >
-                  {featured && <span className={styles.launch}>Launch</span>}
-                  <span className={styles.name}>{card.short}</span>
-                  <span className={styles.spec}>
-                    {litres} L · {hp} hp{card.preset.induction.turboOn ? ' · turbo' : ''}
+                  <CarThumb src={card.image} featured={featured} />
+                  <span className={styles.body}>
+                    {featured && <span className={styles.launch}>Launch</span>}
+                    <span className={styles.name}>{card.short}</span>
+                    <span className={styles.spec}>
+                      {litres} L · {hp} hp{card.preset.induction.turboOn ? ' · turbo' : ''}
+                    </span>
+                    {train && <span className={styles.train}>{train.label}</span>}
+                    {card.forza && <span className={styles.forza}>{card.forza}</span>}
                   </span>
-                  {train && <span className={styles.train}>{train.label}</span>}
                 </button>
               );
             })}

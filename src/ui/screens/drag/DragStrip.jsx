@@ -20,7 +20,7 @@ import React, { useEffect, useRef, useState } from 'react';
 
 import { MPH_PER_MS, QUARTER_MILE_M, SIXTY_FEET_M, clamp } from '../../../sim/index.js';
 import { Panel } from '../../primitives/Panel.jsx';
-import { T, horizonGlowAlpha, smokeAlpha, strip } from '../../theme.js';
+import { T, horizonGlowAlpha, shadowAlpha, smokeAlpha, strip } from '../../theme.js';
 
 import styles from './DragStrip.module.css';
 
@@ -200,9 +200,11 @@ const PUFF_LIMIT = 45;
  * @param {boolean} props.running whether playback is live (smoke only spawns then)
  * @param {number} props.treePhase see {@link LightTree}
  * @param {number} props.bodyIdx which body to draw
+ * @param {string|null} [props.carSrc] Forza 3D render for a Honda preset, or null
+ *   to keep the generic body sprite
  * @returns {React.ReactElement}
  */
-export function DragStrip({ res, tNow, running, treePhase, bodyIdx }) {
+export function DragStrip({ res, tNow, running, treePhase, bodyIdx, carSrc = null }) {
   const [puffs, setPuffs] = useState([]);
   const puffId = useRef(0);
 
@@ -288,7 +290,20 @@ export function DragStrip({ res, tNow, running, treePhase, bodyIdx }) {
             <div className={styles.carAnchor}>
               <Smoke puffs={puffs} />
               <div className={mph > 100 ? styles.fast : undefined}>
-                <CarSprite w={132} squat={clamp(accel / 8, 0, 1)} spinning={spinning} bodyIdx={bodyIdx} />
+                {carSrc ? (
+                  <img
+                    src={carSrc}
+                    alt=""
+                    className={styles.photo}
+                    data-testid="drag-car-photo"
+                    style={{
+                      transform: `rotate(${-clamp(accel / 8, 0, 1) * 1.5}deg)`,
+                      filter: `drop-shadow(0 5px 7px ${shadowAlpha(0.55)})`,
+                    }}
+                  />
+                ) : (
+                  <CarSprite w={132} squat={clamp(accel / 8, 0, 1)} spinning={spinning} bodyIdx={bodyIdx} />
+                )}
               </div>
             </div>
           </div>
