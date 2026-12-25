@@ -21,6 +21,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import { MPH_PER_MS, QUARTER_MILE_M, SIXTY_FEET_M, clamp } from '../../../sim/index.js';
 import { Panel } from '../../primitives/Panel.jsx';
 import { T, horizonGlowAlpha, smokeAlpha, strip } from '../../theme.js';
+import { DragStage } from '../../three/DragStage.jsx';
+import { canUseWebGL } from '../../three/webgl.js';
 
 import styles from './DragStrip.module.css';
 
@@ -200,17 +202,26 @@ const PUFF_LIMIT = 45;
  * @param {boolean} props.running whether playback is live (smoke only spawns then)
  * @param {number} props.treePhase see {@link LightTree}
  * @param {number} props.bodyIdx which body to draw
+ * @param {string|null} [props.presetId]
+ * @param {number} [props.driveIdx]
+ * @param {boolean} [props.turboOn]
+ * @param {number} [props.tireDiameterIn]
  * @returns {React.ReactElement}
  */
-export function DragStrip({ res, tNow, running, treePhase, bodyIdx }) {
+export function DragStrip({
+  res, tNow, running, treePhase, bodyIdx,
+  presetId = null, driveIdx = 0, turboOn = false, tireDiameterIn = 25,
+}) {
   const [puffs, setPuffs] = useState([]);
   const puffId = useRef(0);
+  const webgl = canUseWebGL();
 
-  let frac = 0, mph = 0, gear = 1, spinning = false, rpm = 0, accel = 0;
+  let frac = 0, mph = 0, gear = 1, spinning = false, rpm = 0, accel = 0, limiter = false;
   const pt = res ? (res.trace.find((p) => p.t >= tNow) ?? res.trace[res.trace.length - 1]) : null;
   if (pt) {
     frac = clamp(pt.x / QUARTER_MILE_M, 0, 1);
     mph = pt.v * MPH_PER_MS; gear = pt.gear; spinning = pt.spinning; rpm = pt.rpm; accel = pt.a;
+    limiter = !!pt.limiter;
   }
 
   // `spinning` is read through a ref rather than a dependency: it flips many times a
@@ -252,6 +263,14 @@ export function DragStrip({ res, tNow, running, treePhase, bodyIdx }) {
       <div className={styles.row}>
         <LightTree phase={treePhase} />
 
+        {webgl ? (
+          <DragStage
+            presetId={presetId} bodyIdx={bodyIdx} driveIdx={driveIdx} turboOn={turboOn}
+            frac={frac} mph={mph} rpm={rpm} gear={gear} accel={accel}
+            spinning={spinning} limiter={limiter} running={running} treePhase={treePhase}
+            tireDiameterIn={tireDiameterIn}
+          />
+        ) : (
         <div
           className={styles.scene}
           style={{
@@ -293,6 +312,7 @@ export function DragStrip({ res, tNow, running, treePhase, bodyIdx }) {
             </div>
           </div>
         </div>
+        )}
       </div>
 
       <div className={styles.readout}>
