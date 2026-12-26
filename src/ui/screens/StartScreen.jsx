@@ -1,6 +1,6 @@
 /** The first screen: the Honda garage, then the other ways in. */
 
-import React from 'react';
+import React, { useState } from 'react';
 
 import { hondaValveTrain } from '../camCopy.js';
 import { HondaToolRail } from '../components/HondaToolRail.jsx';
@@ -8,6 +8,7 @@ import {
   HONDA_FEATURED_ID, PHYSICS_CREDIT, hondaCards, otherEngines,
 } from '../hondaGarage.js';
 import { Button } from '../primitives/Button.jsx';
+import { GarageStage } from '../three/GarageStage.jsx';
 
 import styles from './StartScreen.module.css';
 
@@ -37,6 +38,8 @@ export function StartScreen({ onCareer, onStart, onTutorial, onLaunch = () => {}
   const handlers = { career: onCareer, sandbox: onStart, tutorial: onTutorial };
   const cards = hondaCards();
   const others = otherEngines();
+  const [previewId, setPreviewId] = useState(HONDA_FEATURED_ID);
+  const preview = cards.find((card) => card.id === previewId) ?? cards[0];
   return (
     <div className={styles.screen}>
       <div className={styles.stripe} aria-hidden="true" />
@@ -58,6 +61,7 @@ export function StartScreen({ onCareer, onStart, onTutorial, onLaunch = () => {}
 
         <section className={styles.section} aria-labelledby="honda-garage">
           <h2 className={styles.sectionLabel} id="honda-garage">Honda Garage</h2>
+          {preview && <GarageStage presetId={preview.id} label={preview.short} />}
           <div className={styles.grid}>
             {cards.map((card) => {
               const featured = card.id === HONDA_FEATURED_ID;
@@ -71,6 +75,8 @@ export function StartScreen({ onCareer, onStart, onTutorial, onLaunch = () => {}
                   className={styles.card}
                   data-featured={featured ? 'true' : 'false'}
                   aria-label={`Launch ${card.short}`}
+                  onMouseEnter={() => setPreviewId(card.id)}
+                  onFocus={() => setPreviewId(card.id)}
                   onClick={() => onLaunch(card.id, 'build', 'engine')}
                 >
                   {featured && <span className={styles.launch}>Launch</span>}

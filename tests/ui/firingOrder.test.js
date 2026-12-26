@@ -26,7 +26,7 @@ const CATALOGUE_IDS = ENGINE_PRESETS
 
 describe('preset mapping', () => {
   it('names a firing-order voice for every catalogue engine', () => {
-    expect(CATALOGUE_IDS.length).toBeGreaterThanOrEqual(21);
+    expect(CATALOGUE_IDS.length).toBeGreaterThanOrEqual(24);
     for (const id of CATALOGUE_IDS) {
       expect(PRESET_FIRING_ORDER[id], id).toBeTruthy();
     }
@@ -39,9 +39,20 @@ describe('preset mapping', () => {
   });
 
   it('gives the high-revving Honda fours an inline-four voice', () => {
-    for (const id of ['k20a-dc5', 'b18c-dc2', 'h22a-euror', 'l13z1-jazz']) {
+    for (const id of ['k20a-dc5', 'b18c-dc2', 'h22a-euror', 'l13z1-jazz', 'b18c-db8', 'h22a-eg6', 'f20c-s2000']) {
       expect(PRESET_FIRING_ORDER[id]).toBe('Hot Hatch Four');
     }
+  });
+
+  it('keeps the S2000 F20C on the hot-hatch four with its own 9,600 rpm limiter', () => {
+    const hw = sanitizeHardware({
+      presetId: 'f20c-s2000', configuration: 'I4', displacementL: 1.997,
+      redline: 9600, compression: 11.0, bore: 87, stroke: 84, turboOn: false,
+    });
+    expect(hw.firingOrderName).toBe('Hot Hatch Four');
+    expect(hw.litres).toBeCloseTo(1.997, 3);
+    expect(hw.redline).toBe(9600);
+    expect(hw.compression).toBe(11);
   });
 
   it('gives the turbo Hondas and the EA888s the turbo-four voice', () => {
@@ -170,6 +181,7 @@ describe('the DSP runtime', () => {
     });
     const spec = runtime.applyHardware(runtime.cloneSpec(runtime.findEngine(hw.firingOrderName)), hw);
     expect(spec.cyl.length).toBe(4);
+    expect(spec.redline).toBe(9400);
     const voice = runtime.createVoice(spec, false);
     runtime.applyDrive(voice, sanitizeDrive({
       rpm: 8800, throttle: 1, cut: true, audible: true, vtecShare: 1, volume: 1,
@@ -188,6 +200,30 @@ describe('the DSP runtime', () => {
     runtime.render(voice, left, right, 48000);
     for (let i = 0; i < left.length; i++) {
       expect(Number.isFinite(left[i])).toBe(true);
+    }
+  });
+
+  it('holds the S2000 F20C at its 9,600 rpm limiter on the hot-hatch four', () => {
+    const runtime = loadFiringOrderRuntime();
+    const hw = sanitizeHardware({
+      presetId: 'f20c-s2000', configuration: 'I4', displacementL: 1.997,
+      redline: 9600, compression: 11.0, bore: 87, stroke: 84,
+    });
+    const spec = runtime.applyHardware(runtime.cloneSpec(runtime.findEngine(hw.firingOrderName)), hw);
+    expect(spec.name).toBe('Hot Hatch Four');
+    expect(spec.cyl.length).toBe(4);
+    expect(spec.litres).toBeCloseTo(1.997, 3);
+    expect(spec.redline).toBe(9600);
+    const voice = runtime.createVoice(spec, false);
+    runtime.applyDrive(voice, sanitizeDrive({
+      rpm: 9000, throttle: 1, cut: false, audible: true, vtecShare: 1, volume: 1,
+    }));
+    const left = new Float32Array(256);
+    const right = new Float32Array(256);
+    runtime.render(voice, left, right, 48000);
+    for (let i = 0; i < left.length; i++) {
+      expect(Number.isFinite(left[i])).toBe(true);
+      expect(Number.isFinite(right[i])).toBe(true);
     }
   });
 });

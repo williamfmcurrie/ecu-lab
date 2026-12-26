@@ -137,6 +137,24 @@ export const CAR_BODIES = [
     wheelbaseM: 2.57, rearFrac: 0.43,
     note: 'DC5 coupe. About 1,180 kg kerb; 1,255 kg with a driver. Helical LSD in the real car; the strip model already uses the whole axle.',
   },
+  {
+    label: 'Honda Integra DB8', body: 'db8',
+    massKg: 1200, cd: 0.33, frontalAreaM2: 1.92, cgHeightM: 0.50,
+    wheelbaseM: 2.57, rearFrac: 0.42,
+    note: 'DB8 4-door GSR. About 1,125 kg kerb; 1,200 kg with a driver. Same B18C family as the DC2, taller saloon.',
+  },
+  {
+    label: 'Honda Civic EG6', body: 'eg6',
+    massKg: 1040, cd: 0.32, frontalAreaM2: 1.86, cgHeightM: 0.48,
+    wheelbaseM: 2.57, rearFrac: 0.39,
+    note: 'EG6 hatch. About 965 kg kerb; 1,040 kg with a driver. Light front-drive shell for the H22A H2B swap.',
+  },
+  {
+    label: 'Honda S2000', body: 's2000',
+    massKg: 1260, cd: 0.35, frontalAreaM2: 1.88, cgHeightM: 0.46,
+    wheelbaseM: 2.40, rearFrac: 0.50,
+    note: 'AP1 roadster. About 1,185 kg kerb; 1,260 kg with a driver. Rear-drive, 50/50, short wheelbase.',
+  },
 ];
 
 /**

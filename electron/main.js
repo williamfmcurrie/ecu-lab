@@ -48,6 +48,10 @@ const MIME = {
   '.woff2': 'font/woff2',
   '.wasm': 'application/wasm',
   '.txt': 'text/plain; charset=utf-8',
+  '.glb': 'model/gltf-binary',
+  '.gltf': 'model/gltf+json',
+  '.webp': 'image/webp',
+  '.md': 'text/markdown; charset=utf-8',
 };
 
 // Must run before the app is ready.

@@ -23,6 +23,8 @@
     "src/ui/theme.js",
     "src/ui/primitives",
     "src/ui/screens",
+    "src/ui/three",
+    "src/ui/hondaGarage.js",
     "src/ui/state",
     "src/ui/EcuLab.jsx",
     "src/storage.js",

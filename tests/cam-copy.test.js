@@ -16,8 +16,11 @@ const LABELS = {
   'l13z1-jazz': 'i-VTEC',
   'b18c-dc2': 'DOHC VTEC',
   'b18c-turbo': 'DOHC VTEC',
+  'b18c-db8': 'DOHC VTEC',
   'h22a-euror': 'DOHC VTEC',
+  'h22a-eg6': 'DOHC VTEC',
   'h22a-turbo': 'DOHC VTEC',
+  'f20c-s2000': 'DOHC VTEC',
   'd16a9-ed9': 'DOHC 16v (Non-VTEC)',
 };
 
@@ -38,7 +41,7 @@ describe('Honda valvetrain names', () => {
   it('says the Jazz is SOHC i-VTEC with one cam, and B/H/ED9 have no VTC', () => {
     expect(hondaValveTrain(presetById('l13z1-jazz')).detail).toMatch(/SOHC i-VTEC/);
     expect(hondaValveTrain(presetById('l13z1-jazz')).detail).toMatch(/no second lobe/);
-    for (const id of ['b18c-dc2', 'b18c-turbo', 'h22a-euror', 'h22a-turbo']) {
+    for (const id of ['b18c-dc2', 'b18c-turbo', 'b18c-db8', 'h22a-euror', 'h22a-eg6', 'h22a-turbo', 'f20c-s2000']) {
       expect(hondaValveTrain(presetById(id)).detail).toMatch(/No continuous VTC/);
     }
     expect(hondaValveTrain(presetById('d16a9-ed9')).detail).toMatch(/No VTEC crossover and no VTC/);
