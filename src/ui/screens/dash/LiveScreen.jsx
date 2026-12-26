@@ -99,7 +99,7 @@ function TrimBar({ label, value }) {
  */
 export function LiveScreen({ tachFullScaleRpm, onStart, onStop, onToggleSound, onTestSound, onThrottle, onThrottleHold = () => {} }) {
   const [session, dispatch] = useSession();
-  const { soundOn, throttleInput, volume, audioStatus } = session;
+  const { soundOn, throttleInput, volume, audioStatus, audioEngine } = session;
   // `SessionState.live` is typed `object` because the live model it holds is built in
   // src/sim/live.js, which has no typedef to point at and which this PR may not touch.
   // One cast here, named and explained, rather than a suppression on each of the
@@ -236,6 +236,22 @@ export function LiveScreen({ tachFullScaleRpm, onStart, onStop, onToggleSound, o
             className={styles.volumeSlider}
           />
           <span className={styles.volumeValue}>{Math.round(volume * 100)}%</span>
+        </div>
+        <div className={styles.volume}>
+          <span className={styles.volumeLabel}>NOTE</span>
+          <button
+            type="button"
+            className={styles.noteEngine}
+            data-on={audioEngine !== 'pulse' ? 'true' : 'false'}
+            aria-pressed={audioEngine !== 'pulse'}
+            aria-label="Engine note synthesizer"
+            title="Switch between the firing-order waveguide note and the pulse-exhaust fallback"
+            onClick={() => dispatch({
+              type: ACTIONS.SET_SESSION_FIELD,
+              field: 'audioEngine',
+              value: audioEngine === 'pulse' ? 'firing-order' : 'pulse',
+            })}
+          >{audioEngine === 'pulse' ? 'PULSE' : 'FIRING ORDER'}</button>
         </div>
 
         {audioStatus && (

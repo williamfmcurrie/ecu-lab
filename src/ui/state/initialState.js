@@ -166,6 +166,9 @@ import {
  * @property {number} volume engine-note output trim, 0..2, 1 being unity. A setting
  *   that sits beside `soundOn` rather than view state, because it survives navigation
  *   and is the same knob whichever screen the engine is heard on.
+ * @property {'firing-order'|'pulse'} audioEngine which engine-note synth is preferred.
+ *   firing-order is the default; pulse is the existing Web Audio exhaust model, and
+ *   is also the automatic fallback if the worklet cannot run.
  * @property {'settle'|'sweep'|'spooldown'|'rest'|null} dynoPhase which part of the pull
  *   SEQUENCE is playing, or null when no pull is running. A pull is not just a sweep:
  *   it settles at idle, loads and sweeps to redline, comes back down on engine braking
@@ -340,6 +343,7 @@ export function makeInitialState({ blank = false } = {}) {
       soundOn: true,
       audioStatus: null,
       volume: 1,
+      audioEngine: 'firing-order',
       dynoPhase: null,
       dynoRpm: 820,
       mission: null,

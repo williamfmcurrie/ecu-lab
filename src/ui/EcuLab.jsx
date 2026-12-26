@@ -30,12 +30,14 @@ import {
   simulateDragRun, simulateSweep, torqueCurveFromSweep, turbineWithCount,
   veRecommendations, defaultEcuCalibration, dynoConditions, ecuHardwareOf, tankFuel,
   veTruthByPhaseFor, read1, applyVeCorrections, intakeCamAt, portStagingOf, scheduledVeAt, veCorrections, veSamplesFromLive, veSamplesFromPull,
+  vtecHighShare,
   DRIVETRAIN_LOSS_PRESETS, MODEL_DRIVETRAIN_LOSS_PCT, wheelToCrankRounded,
 } from '../sim/index.js';
 import {
-  beepEngineAudio, converterEngineAudio, createEngineAudio, setEngineAudioActive,
+  attachFiringOrder, beepEngineAudio, converterEngineAudio, createEngineAudio, setEngineAudioActive,
   shiftEngineAudio, silenceEngineAudio, updateEngineAudio, wakeEngineAudio,
 } from './audio/engineAudio.js';
+import { NOTE_ENGINE_FIRING_ORDER, NOTE_ENGINE_PULSE } from './audio/firingOrderMap.js';
 import { T, utilisationColor } from './theme.js';
 import { isThrottleKey, stepThrottlePedal, throttleKeyIgnored } from './throttleRamp.js';
 import { BUILD_VERSION } from '../version.js';
@@ -288,7 +290,7 @@ export function EcuLabApp() {
   // through `useRoute()` above and `route.section`, narrowed per tab, just below.
   const [session] = useSession();
   const {
-    loadKpa, soundOn, volume, dynoPhase, dynoRpm, throttleInput, drivetrainLossPct, health,
+    loadKpa, soundOn, volume, audioEngine, dynoPhase, dynoRpm, throttleInput, drivetrainLossPct, health,
     result, runs, pinnedRunId, pullScores, running, revealCount, bestScore, totalScore, pullCount,
     live, car, dragResult, dragRunning, dragT, treePhase,
     mode, env, liveAux, faults,
@@ -625,6 +627,7 @@ export function EcuLabApp() {
     if (!Ctx) return null;
     try {
       audioRef.current = createEngineAudio(new Ctx());
+      attachFiringOrder(audioRef.current);
       return audioRef.current;
     } catch { return null; }
   };
@@ -1346,6 +1349,21 @@ export function EcuLabApp() {
       // number nothing measured at that throttle.
       boostPsi: (onDyno && dynoPhase !== 'sweep') || onDrag ? 0 : (point?.boostPsi ?? 0),
       volume,
+      presetId,
+      displacementL: engineDerived.displacementL,
+      redline: engineConfig.redline,
+      compression: engineConfig.compression,
+      bore: engineConfig.bore,
+      stroke: engineConfig.stroke,
+      turboOn: Boolean(turboOn),
+      supercharged: Boolean(blower),
+      vtecShare: engineConfig.vtec
+        ? vtecHighShare(rpm, engineConfig.vtec.crossoverRpm)
+        : 0,
+      mapKpa: point?.map ?? point?.mapKpa ?? 101,
+      audioEngine: /** @type {'firing-order'|'pulse'} */ (
+        audioEngine === NOTE_ENGINE_PULSE ? NOTE_ENGINE_PULSE : NOTE_ENGINE_FIRING_ORDER
+      ),
     };
 
     // One call. The pulse stream keeps its own crank and tops itself up between frames,
@@ -1372,8 +1390,9 @@ export function EcuLabApp() {
   }, [live.rpm, live.running, live.cranking, live.effThrottle, live.fuelCut, live.live, soundOn,
       blower, blowerRatio,
       engineDerived, engineConfig.configuration, engineConfig.bore, engineConfig.compression,
+      engineConfig.stroke, engineConfig.redline, engineConfig.vtec,
       exhaustDiaIdx, compressor,
-      mods.intake, mods.exhaust, mods.headers, turboOn, volume, dynoPhase,
+      mods.intake, mods.exhaust, mods.headers, turboOn, volume, dynoPhase, audioEngine, presetId,
       running, currentRpm, revealCount, result, tab, dragRunning, dragResult, dragT, car.boxIdx]);
 
   // Whether anything should be making a sound right now. When nothing should, the graph
@@ -1498,6 +1517,7 @@ export function EcuLabApp() {
         run: () => dispatch({ type: ACTIONS.REDO }),
       },
       { id: 'act:sound', label: soundOn ? 'Sound off' : 'Sound on', keywords: ['audio', 'mute'], run: toggleSound },
+      { id: 'act:note', label: audioEngine === NOTE_ENGINE_PULSE ? 'Use firing-order engine note' : 'Use pulse-exhaust engine note', keywords: ['audio', 'synth', 'firing'], run: () => setSession('audioEngine', audioEngine === NOTE_ENGINE_PULSE ? NOTE_ENGINE_FIRING_ORDER : NOTE_ENGINE_PULSE) },
     ];
     for (const a of actions) if (a) paletteCommands.push({ ...a, kind: 'action' });
     /** A page command's target: a tab exactly as the nav opens it, or one section. */
