@@ -43,9 +43,9 @@ const HONDA = {
     wheelRadius: 0.31, rideHeight: 0.12, caliper: scene3d.caliper,
   },
   'l13z1-jazz': {
-    family: 'jazz', silhouette: 'tallhatch', paint: scene3d.vogueSilver,
+    family: 'jazz', silhouette: 'tallhatch', paint: scene3d.newFormulaRed,
     turbo: false, wing: false, fmic: false, bigExhaust: false, doors: 5,
-    length: 3.90, width: 1.70, height: 1.53, wheelbase: 2.50, track: 1.46,
+    length: 4.10, width: 1.69, height: 1.53, wheelbase: 2.50, track: 1.46,
     wheelRadius: 0.29, rideHeight: 0.15, caliper: scene3d.caliperDark,
   },
   'd16a9-ed9': {
@@ -90,6 +90,12 @@ const HONDA = {
     length: 4.67, width: 1.76, height: 1.45, wheelbase: 2.67, track: 1.50,
     wheelRadius: 0.31, rideHeight: 0.13, caliper: scene3d.caliper,
   },
+  'f20c-s2000': {
+    family: 's2000', silhouette: 'coupe', paint: scene3d.newFormulaRed,
+    turbo: false, wing: true, fmic: false, bigExhaust: false, doors: 2,
+    length: 4.14, width: 1.90, height: 1.28, wheelbase: 2.40, track: 1.56,
+    wheelRadius: 0.32, rideHeight: 0.11, caliper: scene3d.caliper,
+  },
 };
 
 /** @type {Record<string, Partial<ChassisSpec> & {silhouette: ChassisSpec['silhouette']}>} */
@@ -101,6 +107,7 @@ const BODIES = {
   prelude: HONDA['h22a-euror'],
   db8: HONDA['b18c-db8'],
   eg6: HONDA['h22a-eg6'],
+  s2000: HONDA['f20c-s2000'],
   coupe: {
     family: 'coupe', silhouette: 'coupe', paint: scene3d.fallbackPaint,
     turbo: false, wing: false, fmic: false, bigExhaust: false, doors: 2,
@@ -157,7 +164,7 @@ export function chassisFor(input = {}) {
   const fromBody = body ? BODIES[body.body] : BODIES.coupe;
   // The drag-strip body picker is the car on the rollers and the lane. A Honda
   // preset only chooses the chassis when the bench car is still that preset's body.
-  const hondaBodies = new Set(['jazz', 'crx', 'dc2', 'dc5', 'prelude', 'db8', 'eg6']);
+  const hondaBodies = new Set(['jazz', 'crx', 'dc2', 'dc5', 'prelude', 'db8', 'eg6', 's2000']);
   const base = (body && hondaBodies.has(body.body) && fromBody)
     ? fromBody
     : (honda || fromBody || BODIES.coupe);
@@ -178,7 +185,7 @@ export function chassisFor(input = {}) {
     track: base.track ?? 1.5,
     wheelRadius: base.wheelRadius ?? 0.31,
     rideHeight: base.rideHeight ?? 0.13,
-    drive: driveOf(input.driveIdx ?? (honda ? 2 : 0)),
+    drive: driveOf(input.driveIdx ?? preset?.car?.driveIdx ?? (honda ? 2 : 0)),
     caliper: base.caliper ?? scene3d.caliperDark,
     silhouette: base.silhouette,
   };
@@ -193,12 +200,13 @@ export const HONDA_CHASSIS_IDS = Object.keys(HONDA);
  * @returns {string|null}
  */
 export function glbFileFor(family) {
-  if (family === 'dc5') return 'dc5-acura-rsx-2004.glb';
-  if (family === 'dc2') return 'dc2-integra-wheelclickers.glb';
-  if (family === 'jazz') return 'jazz-fit-gk3-2016.glb';
+  if (family === 'dc5') return 'dc5-integra-type-r-jdm.glb';
+  if (family === 'dc2') return 'dc2-integra-type-r-1995.glb';
+  if (family === 'jazz') return 'jazz-ge8-fit-sport.glb';
   if (family === 'accord') return 'accord-euror-cl7.glb';
   if (family === 'crx') return 'alt-civic-eg6-hatch.glb';
-  if (family === 'db8') return 'alt-integra-db8-4door.glb';
+  if (family === 'db8') return 'integra-db8-4door-updated.glb';
   if (family === 'eg6') return 'alt-civic-eg6-hatch.glb';
+  if (family === 's2000') return 's2000-pandem-widebody.glb';
   return null;
 }

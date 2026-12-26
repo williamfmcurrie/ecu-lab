@@ -12,11 +12,13 @@ describe('3D chassis mapping', () => {
     const dc2 = chassisFor({ presetId: 'b18c-dc2' });
     const accord = chassisFor({ presetId: 'h22a-euror' });
 
-    expect(HONDA_CHASSIS_IDS).toHaveLength(10);
+    expect(HONDA_CHASSIS_IDS).toHaveLength(11);
     expect(chassisFor({ presetId: 'h22a-eg6' }).family).toBe('eg6');
     expect(chassisFor({ presetId: 'd16a9-ed9' }).family).toBe('crx');
     expect(chassisFor({ presetId: 'b18c-db8' }).family).toBe('db8');
     expect(chassisFor({ presetId: 'b18c-turbo' }).family).toBe('dc2');
+    expect(chassisFor({ presetId: 'f20c-s2000' }).family).toBe('s2000');
+    expect(chassisFor({ presetId: 'f20c-s2000' }).drive).toBe('rwd');
     expect(dc5.family).toBe('dc5');
     expect(dc5.wing).toBe(true);
     expect(dc5.fmic).toBe(false);
@@ -33,13 +35,14 @@ describe('3D chassis mapping', () => {
     expect(accord.doors).toBe(4);
     expect(chassisFor({ presetId: 'b18c-turbo' }).fmic).toBe(true);
     expect(chassisFor({ presetId: 'h22a-turbo' }).fmic).toBe(true);
-    expect(glbFileFor('dc5')).toBe('dc5-acura-rsx-2004.glb');
-    expect(glbFileFor('dc2')).toBe('dc2-integra-wheelclickers.glb');
-    expect(glbFileFor('jazz')).toBe('jazz-fit-gk3-2016.glb');
+    expect(glbFileFor('dc5')).toBe('dc5-integra-type-r-jdm.glb');
+    expect(glbFileFor('dc2')).toBe('dc2-integra-type-r-1995.glb');
+    expect(glbFileFor('jazz')).toBe('jazz-ge8-fit-sport.glb');
     expect(glbFileFor('accord')).toBe('accord-euror-cl7.glb');
     expect(glbFileFor('crx')).toBe('alt-civic-eg6-hatch.glb');
-    expect(glbFileFor('db8')).toBe('alt-integra-db8-4door.glb');
+    expect(glbFileFor('db8')).toBe('integra-db8-4door-updated.glb');
     expect(glbFileFor('eg6')).toBe('alt-civic-eg6-hatch.glb');
+    expect(glbFileFor('s2000')).toBe('s2000-pandem-widebody.glb');
     expect(glbFileFor('coupe')).toBeNull();
   });
 

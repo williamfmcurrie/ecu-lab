@@ -58,6 +58,8 @@ export const FACTORY_KNOCK_MARGIN_DEG = 2;
 
 /** Front-drive index. Appended after RWD and AWD so those indices do not move. */
 const FWD_DRIVE = DRIVETRAIN_OPTS.findIndex((o) => o.drive === 'fwd');
+/** Rear-drive index. The S2000 is the catalogue Honda that uses it. */
+const RWD_DRIVE = DRIVETRAIN_OPTS.findIndex((o) => o.drive === 'rwd');
 /** Honda RDX 410 cc, appended to the injector list. */
 const RDX_INJECTOR = INJECTOR_OPTS.findIndex((o) => o.cc === 410);
 
@@ -1033,6 +1035,43 @@ export const ENGINE_PRESETS = [
     mods: { intake: false, exhaust: false, headers: false, intercooler: false },
     car: hondaCar('eg6', {
       gears: [3.230, 2.105, 1.458, 1.107, 0.848], gearCount: 5, finalDrive: 4.400, tireDiameterIn: 24,
+      gripIdx: 1,
+    }),
+  },
+  {
+    id: 'f20c-s2000',
+    name: 'Honda S2000 AP1 (F20C)',
+    bottomEndRatedRpm: 9000,
+    manufacturer: 'Honda',
+    years: '1999-2003',
+    blurb: 'AP1 S2000 F20C. 1,997 cc, 11.0:1, DOHC VTEC, no phaser. The high lobe locks in near 6,000 rpm. The real AP1 limiter is 9,000 rpm; this model runs to 9,600 so power can fall away after the peak. About 240 hp at 8,300 rpm and 153 lb-ft at 7,500 rpm on the fuel nearest UK 99 RON. 6-speed close-ratio, 4.10 final, rear-drive, about 1,260 kg with a driver. The bundled mesh is a Pandem widebody S2000, not a stock AP1 shell.',
+    factory: {
+      crankHp: 240, crankHpRpm: 8300,
+      crankTq: 153, crankTqRpm: 7500,
+      displacementL: 1.997,
+    },
+    engine: {
+      configuration: 'I4',
+      bore: 87.0, stroke: 84.0,
+      compression: 11.0,
+      blockMaterial: 'Aluminum', headMaterial: 'Aluminum', injection: 'port',
+      valvetrain: 'dohc', valvesPerCyl: 4, follower: 'roller',
+      intakeValveMm: 36,
+      camDuration: 220,
+      vtec: { highCamDuration: 288, crossoverRpm: 6000 },
+      springRate: 100,
+      // The real AP1 limiter is 9,000 rpm. The shared VE curve is still climbing
+      // there, so the limiter sits at 9,600 — the same reason the DC5 Type R runs
+      // to 9,400. bottomEndRatedRpm stays at the factory 9,000.
+      redline: 9600,
+    },
+    induction: { turboOn: false, turbineIdx: 1, compressorIdx: 1, boost: RPM.map(() => 0) },
+    parts: { injectorIdx: 1, exhaustDiaIdx: 1, octaneIdx: 1 },
+    mods: { intake: false, exhaust: false, headers: false, intercooler: false },
+    // AP1 6-speed: 3.133, 2.045, 1.481, 1.161, 0.970, 0.810, final 4.100.
+    car: hondaCar('s2000', {
+      driveIdx: RWD_DRIVE,
+      gears: [3.133, 2.045, 1.481, 1.161, 0.970, 0.810], gearCount: 6, finalDrive: 4.100, tireDiameterIn: 25,
       gripIdx: 1,
     }),
   },

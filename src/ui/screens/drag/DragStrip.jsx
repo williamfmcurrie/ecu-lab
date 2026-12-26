@@ -72,6 +72,9 @@ const BODY_PATHS = [
   // Honda Civic EG6 — light hatch
   { body: 'M 26 106 L 46 90 L 98 82 L 146 50 L 258 46 L 318 66 L 382 84 L 398 116 L 26 116 Z',
     glass: 'M 154 54 L 252 50 L 300 68 L 148 72 Z', wheels: [110, 314], wr: 28 },
+  // Honda S2000 — short roadster, cabin rearward
+  { body: 'M 18 106 L 42 94 L 88 86 L 128 84 L 176 50 L 248 46 L 292 62 L 348 78 L 392 90 L 404 102 L 404 116 L 18 116 Z',
+    glass: 'M 184 54 L 246 50 L 286 64 L 294 78 L 160 80 Z', wheels: [108, 322], wr: 30 },
 ];
 
 /** Spoke angles, degrees. Four lines through the hub, so eight spokes. */

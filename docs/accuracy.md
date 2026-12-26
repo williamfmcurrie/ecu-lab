@@ -59,6 +59,7 @@ against the model by `tests/accuracy-claims.test.js`; the rated figures are the 
 | Honda K20A Street Turbo | 291 hp / 248 lb-ft | 291 hp / 248 lb-ft | 8100 / 7900 | 0.830 | 21.5° | 0.483 | 10.2 | 795 | 78 | 21.1 |
 | Honda Integra GSR DB8 (B18C1) | 174 hp / 128 lb-ft | 171 hp / 133 lb-ft | 7600 / 7600 | 0.874 | 25.5° | 0.457 | 10.2 | 748 | 70 | 12.6 |
 | Honda Civic EG6 H2B (H22A) | 194 hp / 158 lb-ft | 194 hp / 158 lb-ft | 7400 / 7300 | 0.874 | 26.8° | 0.454 | 10.3 | 740 | 72 | 12.5 |
+| Honda S2000 AP1 (F20C) | 240 hp / 153 lb-ft | 239 hp / 158 lb-ft | 8300 / 8700 | 0.874 | 28.3° | 0.454 | 10.3 | 739 | 80 | 13.4 |
 
 Each engine's one fitted input is its cam duration, set where peak power lands on the
 rating; torque and the peak speeds are predictions. The cams were refitted after the

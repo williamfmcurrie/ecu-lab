@@ -89,13 +89,29 @@ function normalizeCar(root, targetLength) {
  * @type {Record<string, number>}
  */
 const MODEL_YAW = {
-  'dc5-acura-rsx-2004.glb': Math.PI,
-  'dc2-integra-wheelclickers.glb': 0,
-  'jazz-fit-gk3-2016.glb': Math.PI,
+  'dc5-integra-type-r-jdm.glb': 0,
+  'dc2-integra-type-r-1995.glb': 0,
+  'jazz-ge8-fit-sport.glb': 0,
   'accord-euror-cl7.glb': Math.PI / 2,
   'alt-civic-eg6-hatch.glb': 0,
-  'alt-integra-db8-4door.glb': Math.PI,
+  'integra-db8-4door-updated.glb': 0,
+  's2000-pandem-widebody.glb': 0,
 };
+
+/**
+ * Wheel groups on the bundled cars. Steering-wheel interior nodes are excluded
+ * so a cabin mesh is never treated as a road wheel.
+ * @param {string} name
+ */
+function isWheelNode(name) {
+  if (!name || /steering[_ ]?wheel|SK_Tyre/i.test(name)) return false;
+  // Jazz wheel assemblies are WL_/WR_. Matching their rim children as well
+  // reparents the rims and leaves a tyre floating over the roof.
+  if (/^(WL_|WR_)/i.test(name) || /:(WL_|WR_)$/i.test(name)) return true;
+  if (/^(WL_|WR_)\d/i.test(name)) return true;
+  return /^(Circle(\.\d+|\d+)?|rim_wheel_|on_teker|arka_teker|wheelF[LR]|wheelR[LR])$/i.test(name)
+    || /tire1|Steel_Wheel|3DWheel |Wheel(FL|FR|BL|BR)|rim_wheel_/i.test(name);
+}
 
 /**
  * @param {THREE.Object3D} object
@@ -113,19 +129,6 @@ function pivotAtCenter(object) {
   pivot.position.copy(center);
   pivot.attach(object);
   return pivot;
-}
-
-/**
- * @param {THREE.Box3} box
- * @param {THREE.Box3} carBox
- */
-function looksLikeWheel(box, carBox) {
-  const size = box.getSize(new THREE.Vector3());
-  const car = carBox.getSize(new THREE.Vector3());
-  const round = Math.abs(size.y - size.z) < Math.max(size.y, size.z) * 0.45;
-  const low = box.min.y <= carBox.min.y + car.y * 0.18;
-  const wheelSized = size.y > car.y * 0.18 && size.y < car.y * 0.7;
-  return round && low && wheelSized;
 }
 
 /**
@@ -177,34 +180,40 @@ function splitMeshByQuadrant(mesh, host) {
 
 /**
  * @param {THREE.Object3D} root
+ * @param {'fwd'|'rwd'|'awd'} [drive]
  * @returns {{spinners: THREE.Object3D[], wheelRadius: number, drivenZ: number, exhaust: THREE.Vector3}}
  */
-function prepareWheels(root) {
+function prepareWheels(root, drive = 'fwd') {
   root.updateMatrixWorld(true);
   const carBox = new THREE.Box3().setFromObject(root);
   const carSize = carBox.getSize(new THREE.Vector3());
-  /** @type {THREE.Object3D[]} */
-  const spinners = [];
-  /** @type {THREE.Mesh[]} */
-  const wheelMeshes = [];
+  const exhaust = new THREE.Vector3(0.35, 0.18, carBox.min.z + 0.04);
+  // Nose is +Z. Half a typical wheelbase is about 0.29 of the body length.
+  const axleZ = carSize.z * 0.29;
+  const fallbackZ = drive === 'rwd' ? -axleZ : axleZ;
 
-  root.traverse((node) => {
-    const mesh = /** @type {THREE.Mesh} */ (node);
-    if (!mesh.isMesh || !mesh.visible) return;
-    const box = new THREE.Box3().setFromObject(mesh);
-    if (looksLikeWheel(box, carBox)) wheelMeshes.push(mesh);
-  });
-
-  // Named wheel groups first: Civic circles, Accord rims, Jazz tyres, DC2 pairs.
+  // Named wheel groups first: Civic circles, Accord rims, Jazz tyres, DC5 corners,
+  // S2000 assemblies. The Lexyc16 Integras have no wheel names, and splitting their
+  // merged tyre meshes throws wheels into the air, so those cars keep the authored mesh.
   const named = [];
   root.traverse((node) => {
-    if (/^(Circle(\.\d+|\d+)?|rim_wheel_|on_teker|arka_teker|wheelF[LR]|wheelR[LR])$/i.test(node.name)
-      || /tire1|Steel_Wheel/i.test(node.name)) {
-      named.push(node);
-    }
+    if (isWheelNode(node.name)) named.push(node);
   });
+  if (!named.length) {
+    return { spinners: [], wheelRadius: 0.3, drivenZ: fallbackZ, exhaust };
+  }
 
-  const sources = named.length ? named : wheelMeshes;
+  /** @type {THREE.Object3D[]} */
+  const spinners = [];
+  const namedSet = new Set(named);
+  const sources = named.filter((node) => {
+    let parent = node.parent;
+    while (parent) {
+      if (namedSet.has(parent)) return false;
+      parent = parent.parent;
+    }
+    return true;
+  });
   const seen = new Set();
   for (const node of sources) {
     if (seen.has(node)) continue;
@@ -224,32 +233,15 @@ function prepareWheels(root) {
     spinners.push(pivotAtCenter(node));
   }
 
-  if (spinners.length < 2) {
-    // Last resort: split the lowest wide mesh, which is usually merged wheels.
-    let lowest = null;
-    let lowestY = Infinity;
-    root.traverse((node) => {
-      const mesh = /** @type {THREE.Mesh} */ (node);
-      if (!mesh.isMesh) return;
-      const box = new THREE.Box3().setFromObject(mesh);
-      if (box.min.y < lowestY) {
-        lowestY = box.min.y;
-        lowest = mesh;
-      }
-    });
-    if (lowest) spinners.push(...splitMeshByQuadrant(lowest, /** @type {THREE.Group} */ (root)));
-  }
-
   let wheelRadius = 0.3;
-  let drivenZ = carSize.z * 0.3;
+  let drivenZ = fallbackZ;
   if (spinners.length) {
     const box = new THREE.Box3().setFromObject(spinners[0]);
     wheelRadius = Math.max(0.18, box.getSize(new THREE.Vector3()).y * 0.5);
     const zs = spinners.map((s) => new THREE.Box3().setFromObject(s).getCenter(new THREE.Vector3()).z);
-    drivenZ = Math.max(...zs);
+    drivenZ = drive === 'rwd' ? Math.min(...zs) : Math.max(...zs);
   }
 
-  const exhaust = new THREE.Vector3(0.35, 0.18, carBox.min.z + 0.04);
   return { spinners, wheelRadius, drivenZ, exhaust };
 }
 
@@ -273,7 +265,7 @@ export async function loadGltfCar(spec) {
     group.updateMatrixWorld(true);
     const grounded = new THREE.Box3().setFromObject(group);
     group.position.y -= grounded.min.y;
-    const wheels = prepareWheels(group);
+    const wheels = prepareWheels(group, spec.drive);
     group.traverse((node) => {
       const mesh = /** @type {THREE.Mesh} */ (node);
       if (mesh.isMesh) {

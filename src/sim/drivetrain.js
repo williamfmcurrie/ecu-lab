@@ -149,6 +149,12 @@ export const CAR_BODIES = [
     wheelbaseM: 2.57, rearFrac: 0.39,
     note: 'EG6 hatch. About 965 kg kerb; 1,040 kg with a driver. Light front-drive shell for the H22A H2B swap.',
   },
+  {
+    label: 'Honda S2000', body: 's2000',
+    massKg: 1260, cd: 0.35, frontalAreaM2: 1.88, cgHeightM: 0.46,
+    wheelbaseM: 2.40, rearFrac: 0.50,
+    note: 'AP1 roadster. About 1,185 kg kerb; 1,260 kg with a driver. Rear-drive, 50/50, short wheelbase.',
+  },
 ];
 
 /**

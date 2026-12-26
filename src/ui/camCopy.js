@@ -59,6 +59,11 @@ export const HONDA_VALVE_TRAINS = {
     detail: 'No VTEC crossover and no VTC.',
     parked: 'No VTEC and no VTC, so these targets do not move the cams.',
   },
+  'f20c-s2000': {
+    label: 'DOHC VTEC',
+    detail: 'Lobe-switching VTEC only. The F20C high lobe locks in near 6,000 rpm. No continuous VTC cam phasing.',
+    parked: 'Lobe-switching VTEC only — no continuous VTC — so these targets do not move the cams.',
+  },
 };
 
 /**

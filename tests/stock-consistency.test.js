@@ -68,7 +68,9 @@ describe('a stock engine tells one story on every screen', () => {
     expect(where(a.pastMbt)).toEqual([]);
     // A bearing note is the bottom end, not a bad calibration. The street turbos and
     // the high-compression VTEC engines log it; knock, fuel and the rest still must not.
-    const note = id === 'k20a-dc5' ? /: (bearing|bottomEnd)$/ : /: bearing$/;
+    // DC5 and F20C also log bottomEnd: their model limiters sit above the factory
+    // bottom-end rating so the power curve can fall away before the cut.
+    const note = (id === 'k20a-dc5' || id === 'f20c-s2000') ? /: (bearing|bottomEnd)$/ : /: bearing$/;
     expect(logged(eng).filter((e) => !note.test(e))).toEqual([]);
   });
 });
@@ -95,7 +97,7 @@ describe('RESET ALL TO STOCK', () => {
     const a = adviseWithPull(eng, eng.tables, stock.mafScalar);
     expect(where(a.overAdvanced)).toEqual([]);
     expect(where(a.pastMbt)).toEqual([]);
-    const note = id === 'k20a-dc5' ? /: (bearing|bottomEnd)$/ : /: bearing$/;
+    const note = (id === 'k20a-dc5' || id === 'f20c-s2000') ? /: (bearing|bottomEnd)$/ : /: bearing$/;
     expect(logged(eng).filter((e) => !note.test(e))).toEqual([]);
   });
 
