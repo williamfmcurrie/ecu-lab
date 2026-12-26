@@ -21,6 +21,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import { MPH_PER_MS, QUARTER_MILE_M, SIXTY_FEET_M, clamp } from '../../../sim/index.js';
 import { Panel } from '../../primitives/Panel.jsx';
 import { T, horizonGlowAlpha, smokeAlpha, strip } from '../../theme.js';
+import { DragStage } from '../../three/DragStage.jsx';
+import { canUseWebGL } from '../../three/webgl.js';
 
 import styles from './DragStrip.module.css';
 
@@ -49,6 +51,30 @@ const BODY_PATHS = [
   // Truck — cab plus open bed
   { body: 'M 20 104 L 34 66 L 74 44 L 196 42 L 226 68 L 236 78 L 236 62 L 400 62 L 404 116 L 20 116 Z',
     glass: 'M 52 66 L 80 50 L 190 48 L 206 66 Z', wheels: [98, 332], wr: 32 },
+  // Honda Jazz — tall 5-door
+  { body: 'M 28 108 L 40 70 L 70 42 L 300 38 L 360 52 L 392 78 L 400 116 L 28 116 Z',
+    glass: 'M 78 48 L 292 44 L 340 62 L 86 66 Z', wheels: [108, 318], wr: 28 },
+  // Honda CRX / EG hatch — short wedge
+  { body: 'M 24 106 L 48 90 L 100 82 L 150 50 L 250 46 L 310 68 L 380 86 L 398 116 L 24 116 Z',
+    glass: 'M 158 54 L 246 50 L 292 70 L 150 74 Z', wheels: [110, 312], wr: 28 },
+  // Honda Integra DC2
+  { body: 'M 22 104 L 46 90 L 96 82 L 140 52 L 250 48 L 310 66 L 370 82 L 398 100 L 400 116 L 22 116 Z',
+    glass: 'M 148 56 L 246 52 L 296 68 L 142 72 Z', wheels: [112, 316], wr: 29 },
+  // Honda Prelude
+  { body: 'M 20 102 L 44 88 L 96 80 L 136 52 L 268 48 L 318 70 L 382 84 L 402 116 L 20 116 Z',
+    glass: 'M 144 56 L 262 52 L 304 72 L 138 74 Z', wheels: [108, 320], wr: 29 },
+  // Honda Integra DC5
+  { body: 'M 22 104 L 44 92 L 92 84 L 132 82 L 168 52 L 246 46 L 300 62 L 352 76 L 388 88 L 400 100 L 400 116 L 22 116 Z',
+    glass: 'M 176 56 L 244 51 L 292 65 L 300 78 L 150 80 Z', wheels: [112, 316], wr: 30 },
+  // Honda Integra DB8 — 4-door saloon
+  { body: 'M 20 102 L 42 88 L 94 80 L 130 52 L 270 48 L 316 72 L 384 86 L 402 116 L 20 116 Z',
+    glass: 'M 138 56 L 264 52 L 302 74 L 132 76 Z', wheels: [106, 322], wr: 29 },
+  // Honda Civic EG6 — light hatch
+  { body: 'M 26 106 L 46 90 L 98 82 L 146 50 L 258 46 L 318 66 L 382 84 L 398 116 L 26 116 Z',
+    glass: 'M 154 54 L 252 50 L 300 68 L 148 72 Z', wheels: [110, 314], wr: 28 },
+  // Honda S2000 — short roadster, cabin rearward
+  { body: 'M 18 106 L 42 94 L 88 86 L 128 84 L 176 50 L 248 46 L 292 62 L 348 78 L 392 90 L 404 102 L 404 116 L 18 116 Z',
+    glass: 'M 184 54 L 246 50 L 286 64 L 294 78 L 160 80 Z', wheels: [108, 322], wr: 30 },
 ];
 
 /** Spoke angles, degrees. Four lines through the hub, so eight spokes. */
@@ -200,17 +226,26 @@ const PUFF_LIMIT = 45;
  * @param {boolean} props.running whether playback is live (smoke only spawns then)
  * @param {number} props.treePhase see {@link LightTree}
  * @param {number} props.bodyIdx which body to draw
+ * @param {string|null} [props.presetId]
+ * @param {number} [props.driveIdx]
+ * @param {boolean} [props.turboOn]
+ * @param {number} [props.tireDiameterIn]
  * @returns {React.ReactElement}
  */
-export function DragStrip({ res, tNow, running, treePhase, bodyIdx }) {
+export function DragStrip({
+  res, tNow, running, treePhase, bodyIdx,
+  presetId = null, driveIdx = 0, turboOn = false, tireDiameterIn = 25,
+}) {
   const [puffs, setPuffs] = useState([]);
   const puffId = useRef(0);
+  const webgl = canUseWebGL();
 
-  let frac = 0, mph = 0, gear = 1, spinning = false, rpm = 0, accel = 0;
+  let frac = 0, mph = 0, gear = 1, spinning = false, rpm = 0, accel = 0, limiter = false;
   const pt = res ? (res.trace.find((p) => p.t >= tNow) ?? res.trace[res.trace.length - 1]) : null;
   if (pt) {
     frac = clamp(pt.x / QUARTER_MILE_M, 0, 1);
     mph = pt.v * MPH_PER_MS; gear = pt.gear; spinning = pt.spinning; rpm = pt.rpm; accel = pt.a;
+    limiter = !!pt.limiter;
   }
 
   // `spinning` is read through a ref rather than a dependency: it flips many times a
@@ -252,6 +287,14 @@ export function DragStrip({ res, tNow, running, treePhase, bodyIdx }) {
       <div className={styles.row}>
         <LightTree phase={treePhase} />
 
+        {webgl ? (
+          <DragStage
+            presetId={presetId} bodyIdx={bodyIdx} driveIdx={driveIdx} turboOn={turboOn}
+            frac={frac} mph={mph} rpm={rpm} gear={gear} accel={accel}
+            spinning={spinning} limiter={limiter} running={running} treePhase={treePhase}
+            tireDiameterIn={tireDiameterIn}
+          />
+        ) : (
         <div
           className={styles.scene}
           style={{
@@ -293,6 +336,7 @@ export function DragStrip({ res, tNow, running, treePhase, bodyIdx }) {
             </div>
           </div>
         </div>
+        )}
       </div>
 
       <div className={styles.readout}>

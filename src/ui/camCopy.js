@@ -34,7 +34,17 @@ export const HONDA_VALVE_TRAINS = {
     detail: 'Lobe-switching VTEC only. No continuous VTC cam phasing.',
     parked: 'Lobe-switching VTEC only — no continuous VTC — so these targets do not move the cams.',
   },
+  'b18c-db8': {
+    label: 'DOHC VTEC',
+    detail: 'Lobe-switching VTEC only. The GSR high lobe locks in near 4,400 rpm. No continuous VTC cam phasing.',
+    parked: 'Lobe-switching VTEC only — no continuous VTC — so these targets do not move the cams.',
+  },
   'h22a-euror': {
+    label: 'DOHC VTEC',
+    detail: 'Lobe-switching VTEC only. No continuous VTC cam phasing.',
+    parked: 'Lobe-switching VTEC only — no continuous VTC — so these targets do not move the cams.',
+  },
+  'h22a-eg6': {
     label: 'DOHC VTEC',
     detail: 'Lobe-switching VTEC only. No continuous VTC cam phasing.',
     parked: 'Lobe-switching VTEC only — no continuous VTC — so these targets do not move the cams.',
@@ -48,6 +58,11 @@ export const HONDA_VALVE_TRAINS = {
     label: 'DOHC 16v (Non-VTEC)',
     detail: 'No VTEC crossover and no VTC.',
     parked: 'No VTEC and no VTC, so these targets do not move the cams.',
+  },
+  'f20c-s2000': {
+    label: 'DOHC VTEC',
+    detail: 'Lobe-switching VTEC only. The F20C high lobe locks in near 6,000 rpm. No continuous VTC cam phasing.',
+    parked: 'Lobe-switching VTEC only — no continuous VTC — so these targets do not move the cams.',
   },
 };
 

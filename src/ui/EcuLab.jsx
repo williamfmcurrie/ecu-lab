@@ -98,6 +98,7 @@ import { HistoryScreen } from './screens/dyno/HistoryScreen.jsx';
 import { LogScreen } from './screens/dyno/LogScreen.jsx';
 import { EngineStart } from './screens/build/EngineStart.jsx';
 import { ResultScreen } from './screens/dyno/ResultScreen.jsx';
+import { DynoStage } from './three/DynoStage.jsx';
 import { ScoreScreen } from './screens/dyno/ScoreScreen.jsx';
 
 /** The tabs that need an engine; HOME (stats, health, Learn) does not. */
@@ -1863,6 +1864,20 @@ export function EcuLabApp() {
                   checked={nitrousArmed} onChange={(v) => dispatch({ type: ACTIONS.SET_SESSION_FIELD, field: 'liveAux', value: { ...liveAux, nitrous: v } })} />
               </div>
             )}
+
+            <DynoStage
+              presetId={presetId}
+              bodyIdx={car.bodyIdx}
+              driveIdx={car.driveIdx}
+              turboOn={turboOn}
+              rpm={running || result ? currentRpm : 1500}
+              redline={engineDerived.redline}
+              running={running}
+              phase={dynoPhase}
+              loadKpa={loadKpa}
+              gearRatio={car.gears[Math.min(3, car.gearCount - 1)]}
+              finalDrive={car.finalDrive}
+            />
 
             <div style={{ margin: '14px 0' }}><Tach rpm={running || result ? currentRpm : 1500} cylinders={engineDerived.cyl} running={running} fullScaleRpm={tachFullScaleRpm} /></div>
 

@@ -229,6 +229,75 @@ export const strip = Object.freeze({
 });
 
 /**
+ * The real-time 3D scenes' ART PALETTE: garage showroom, dyno cell, drag strip.
+ * Scenery, like `strip` and `shop` above — Championship White paint is not a status,
+ * and a dyno roller is not interface chrome. Not mirrored into `tokens.css`, because
+ * these values land in Three.js materials rather than in a stylesheet.
+ */
+export const scene3d = Object.freeze({
+  championshipWhite: '#f3f1ea',
+  nighthawkBlack: '#14161a',
+  milanoRed: '#c4121a',
+  vogueSilver: '#c5c8ce',
+  satinSilver: '#9aa0a8',
+  electronBlue: '#1d4f8a',
+  newFormulaRed: '#d21f2a',
+  fallbackPaint: '#d8dbe0',
+  glass: '#8fb4c9',
+  glassDeep: '#1a2833',
+  rubber: '#121418',
+  rim: '#c8ccd2',
+  rimDark: '#6a7078',
+  disc: '#8d939b',
+  caliper: '#d21f2a',
+  caliperDark: '#2a2e34',
+  plastic: '#1c1e22',
+  trim: '#2a2d33',
+  chrome: '#dfe3e8',
+  headlight: '#f4f7fb',
+  taillight: '#e23a3a',
+  indicator: '#ffb020',
+  intercooler: '#9aa3ad',
+  exhaust: '#6d737c',
+  garageWall: '#16181d',
+  garageFloor: '#1a1c21',
+  garageFloorHi: '#2a2d34',
+  garageCove: '#0e1014',
+  dynoWall: '#1a1d22',
+  dynoFloor: '#3a3d42',
+  dynoPit: '#121417',
+  roller: '#b7bec6',
+  rollerHub: '#6e757e',
+  strap: '#c9a227',
+  workshopLamp: '#fff4d6',
+  concrete: '#4a4e54',
+  tarmac: '#2a2d31',
+  tarmacLine: '#eceae4',
+  wallConcrete: '#6a6e74',
+  skyDay: '#7ea0c4',
+  skyHaze: '#c5d4e4',
+  treePost: '#2a2d33',
+  flame: '#ff9a3c',
+  flameCore: '#ffe7a8',
+  spark: '#fff1c2',
+  smoke: '#c5ced6',
+  shadow: '#050608',
+  hazard: '#e0b000',
+  hazardDark: '#1a1a1a',
+  epoxy: '#1c1e22',
+  diamond: '#2a2d33',
+  toolChest: '#b4232a',
+  laptopCart: '#3a3f46',
+  ledStrip: '#f4f7ff',
+  acoustic: '#22252b',
+  hose: '#2c3036',
+  strapRed: '#c4121a',
+  fanShroud: '#4a5058',
+  bannerCarbon: '#121418',
+  knurl: '#9aa3ad',
+});
+
+/**
  * The career shop's ART PALETTE: the side-on garage on the shop screen. Scenery, like
  * `strip` above and for the same reasons: a red car is not a danger state. Not mirrored
  * into `tokens.css`, because the scene is inline SVG.
